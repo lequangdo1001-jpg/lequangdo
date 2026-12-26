@@ -34,7 +34,10 @@
     var fs = HTMLFormElement.prototype.submit; HTMLFormElement.prototype.submit = function () { if (la(this.action)) { if (B.xemLai()) return; B.hung(doi(new FormData(this))); } return fs.apply(this, arguments); };
     document.addEventListener('submit', function (e) { if (!e.defaultPrevented && la(e.target.action)) { if (B.xemLai()) e.preventDefault(); else B.hung(doi(new FormData(e.target))); } });
   }.toString() + ')();';
-  const chen = t => { const s = '<script>' + CHEN + '<\/script>', m = /<head(\s[^>]*)?>/i.exec(t); if (m) return t.slice(0, m.index + m[0].length) + s + t.slice(m.index + m[0].length); const d = /<!doctype[^>]*>/i.exec(t); return d ? t.slice(0, d.index + d[0].length) + s + t.slice(d.index + d[0].length) : s + t; };
+  // sửa kiểu dáng cho mọi bài đã nạp, không cần nạp lại
+  const VA = '.sg button[aria-pressed=true],.sg.v button[aria-pressed=true]{background:var(--k)!important;color:#fff!important;border-color:var(--k)!important}';
+  const BANVA = 'v2'; // tăng số này khi đổi mã chèn, để máy học sinh bỏ bản đã nhớ
+  const chen = t => { const s = '<style>' + VA + '</style><script>' + CHEN + '<\/script>', m = /<head(\s[^>]*)?>/i.exec(t); if (m) return t.slice(0, m.index + m[0].length) + s + t.slice(m.index + m[0].length); const d = /<!doctype[^>]*>/i.exec(t); return d ? t.slice(0, d.index + d[0].length) + s + t.slice(d.index + d[0].length) : s + t; };
 
   /* ---- nén, giải nén ---- */
   const chay = async (blob, T, k) => new Uint8Array(await new Response(blob.stream().pipeThrough(new T(k))).arrayBuffer());
@@ -84,7 +87,7 @@
   let sw = null;
   function dangKy() { return sw = sw || (async () => { try { if (!WEB || !('serviceWorker' in navigator) || !window.caches) return null; const r = await navigator.serviceWorker.register(GOC + 'sw.js', { scope: GOC + 'run/' }); const w = r.active || r.waiting || r.installing; if (w.state !== 'activated') await new Promise((ok, no) => { w.addEventListener('statechange', () => w.state === 'activated' ? ok() : w.state === 'redundant' && no()); setTimeout(ok, 6000); }); return r; } catch (e) { return null; } })(); }
   async function chuanBi(b, layManh, tien) {
-    const khoa = b.id + '-' + b.ban, reg = await dangKy(), url = GOC + 'run/' + khoa + '/', zip = /zip$/.test(b.kieu), vao = b.kieu === 'goi' || b.kieu === 'test' ? 'index.html' : b.vao; let c = null;
+    const khoa = b.id + '-' + b.ban + '-' + BANVA, reg = await dangKy(), url = GOC + 'run/' + khoa + '/', zip = /zip$/.test(b.kieu), vao = b.kieu === 'goi' || b.kieu === 'test' ? 'index.html' : b.vao; let c = null;
     if (reg) { c = await caches.open('goi-' + khoa); if (await c.match(url + '__xong')) return { src: url + duong(vao) }; }
     const m = []; let xong = 0, k = 0; const tho = async () => { while (k < b.soManh) { const i = k++; const r = (await layManh(i)).d; m[i] = b.kieu === 'goi' && i ? r : tuB64(r); tien(++xong / b.soManh); } };
     await Promise.all([tho(), tho(), tho()]);
