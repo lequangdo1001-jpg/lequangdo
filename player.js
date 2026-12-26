@@ -100,7 +100,13 @@
   /* ---- học sinh mở: tải gói, cất vào bộ nhớ trình duyệt ---- */
   let sw = null;
   function dangKy() { return sw = sw || (async () => { try { if (!WEB || !('serviceWorker' in navigator) || !window.caches) return null; const r = await navigator.serviceWorker.register(GOC + 'sw.js', { scope: GOC + 'run/' }); const w = r.active || r.waiting || r.installing; if (w.state !== 'activated') await new Promise((ok, no) => { w.addEventListener('statechange', () => w.state === 'activated' ? ok() : w.state === 'redundant' && no()); setTimeout(ok, 6000); }); return r; } catch (e) { return null; } })(); }
-  async function chuanBi(b, layManh, tien) {
+  // cùng một bài đang tải thì dùng chung, không tải hai lần (tải sẵn ngầm rồi em bấm mở)
+  const dangTai = {};
+  function chuanBi(b, layManh, tien) {
+    const k = b.id + '-' + b.ban, x = dangTai[k] = dangTai[k] || { n: [], t: 0 }; x.n.push(tien); tien(x.t);
+    return x.p = x.p || chuanBi0(b, layManh, t => { x.t = t; x.n.forEach(f => f(t)); }).finally(() => { delete dangTai[k]; });
+  }
+  async function chuanBi0(b, layManh, tien) {
     const khoa = b.id + '-' + b.ban + '-' + BANVA, reg = await dangKy(), url = GOC + 'run/' + khoa + '/', zip = /zip$/.test(b.kieu), vao = b.kieu === 'goi' || b.kieu === 'test' ? 'index.html' : b.vao; let c = null;
     if (reg) { c = await caches.open('goi-' + khoa); if (await c.match(url + '__xong')) return { src: url + duong(vao) }; }
     const m = []; let xong = 0, k = 0; const tho = async () => { while (k < b.soManh) { const i = k++; const r = (await layManh(i)).d; m[i] = b.kieu === 'goi' && i ? r : tuB64(r); tien(++xong / b.soManh); } };
@@ -188,7 +194,7 @@
     // các lệnh riêng của bài làm cho web này: https://lms.local/<lệnh>
     window.LQDBridge.lms = async (v, d) => {
       if (v === 'hello') { let c = null; try { c = JSON.parse(S.luu); } catch (e) { } return { name: o.hs.ten, cls: o.hs.nhom || '', phut: o.phut || 0, beat: !!o.lop, saved: c, mode: { lam: 'do', thu: 'preview', xem: 'review' }[o.che], sent: o.lan || 0 }; }
-      if (v === 'save') { S.luu = JSON.stringify(d); S.ban = true; return {}; }
+      if (v === 'save') { S.luu = JSON.stringify(d); S.ban = true; if (o.lop && o.che === 'lam' && window.LQDFB && !S.hl) S.hl = setTimeout(() => { S.hl = 0; if (!S.het) luu(); }, 1500); if (o.doan && o.che === 'lam' && d.ans) o.doan(d.ans); return {}; }
       if (v === 'beat') { if (o.che !== 'lam') return {}; S.ban = false; return await o.luuDo({ luu: S.luu, giay: S.giay, roi: S.roi, tienDo: S.tienDo }) || {}; }
       if (v === 'leave') { setTimeout(() => o.thoat && o.thoat(), 50); return {}; }
       if (v === 'check') { const k = await o.cham(d.ans); return { right: k.kq, where: k.cho, score: k.dung, total: k.tong, band: k.band, key: k.da, wait: k.cho_ }; }
