@@ -75,3 +75,5 @@ dialog.rongh{width:min(50rem,96vw)}.bangthem{max-height:46vh;overflow:auto;margi
 .nhap{background:var(--nhat);border-radius:12px;padding:1.4rem 1.6rem;margin-bottom:1rem}.nhap td{vertical-align:top}.nhap h3{margin:1.2rem 0 .3rem}.nhap ul{margin:0;padding-left:1.2rem;display:grid;gap:.6rem}.nhap .nut{margin-top:1.2rem;background:#fff}.nhap s{color:var(--do)}
 @media (max-width:560px){.cnmuc{gap:.1rem}.cnmuc span{font-size:.85rem}}
 .bd .oc:has(.cn){min-width:10rem}
+
+.logo{display:block;flex:none;width:40px;height:40px}.dau .hieu{display:inline-flex;align-items:center;gap:.7rem}.tenweb{display:grid;gap:1.4rem}.tenweb .logo{width:84px;height:84px}
