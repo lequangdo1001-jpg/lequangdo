@@ -13,7 +13,21 @@
       if (!hop) { hop = {}; addEventListener('message', function (e) { var c = e.data && hop[e.data.lqdXong]; if (c) { delete hop[e.data.lqdXong]; e.data.loi ? c[1](Error(e.data.loi)) : c[0](e.data.kq); } }); }
       return new Promise(function (r, n) { hop[++dem] = [r, n]; parent.postMessage({ lqd: dem, v: v, d: d }, '*'); });
     };
-    var g0 = window.fetch; window.fetch = function (u, o) { var m = rieng.exec(String(u && u.url || u)); if (!m) return g0.apply(this, arguments); return hoi(m[1], o && o.body ? JSON.parse(o.body) : {}).then(function (k) { return new Response(JSON.stringify(Object.assign({ ok: true }, k)), { headers: { 'Content-Type': 'application/json' } }); }); };
+    /* xu trong bài: 1 cho mỗi câu đúng ngay lần đầu, 2 cho mỗi câu hỏi đúng ở lần kiểm tra đầu */
+    var xuCu = -1, veXu = function (d) {
+      if (!d || !d.sk) return; var n = (+d.sk.right || 0) + 2 * (d.first && +d.first.score || 0), s = document.getElementById('lqxu'), k = document.getElementById('sk');
+      if (!s) { if (!k) return; s = document.createElement('span'); s.id = 'lqxu'; s.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#F0AE17"/><circle cx="22" cy="24" r="19" fill="#FFC93C"/><path d="M22 13l3.400 6.900 7.600 1.100-5.500 5.400 1.300 7.600-6.800-3.600-6.800 3.600 1.300-7.600-5.500-5.400 7.600-1.100Z" fill="#fff"/></svg><b></b><u aria-hidden="true"></u>'; s.title = 'Coins in this task'; k.after(s); }
+      s.lastElementChild.previousElementSibling.textContent = n; if (xuCu >= 0 && n > xuCu) { var u = s.lastElementChild; u.textContent = '+' + (n - xuCu); s.className = ''; void s.offsetWidth; s.className = 'co'; } xuCu = n;
+    };
+    /* nhịp gõ bài viết: chỉ đếm thời gian và số chữ */
+    var G = null, cuoi = 0, dai = 0, laBai = function (e) { return e && e.tagName === 'TEXTAREA' && e.getAttribute('aria-label') === 'Essay' && !e.readOnly; }, demChu = function (s) { s = s.trim(); return s ? s.split(/\s+/).length : 0; };
+    addEventListener('focusin', function (e) { var t = e.target; if (!laBai(t)) return; dai = t.value.length; if (!G) G = { t: 0, k: 0, x: 0, p: 0, l: 0, s: dai, w0: demChu(t.value), b: [] }; var h = t.parentElement.querySelector('.row'); if (h && !h.querySelector('.lqgo')) { var g = document.createElement('span'); g.className = 'lqgo'; g.textContent = 'Thầy Độ can see how fast you typed.'; h.append(g); } }, true);
+    addEventListener('input', function (e) {
+      var t = e.target; if (!laBai(t) || !G) return; var n = Date.now(), v = t.value, d = v.length - dai, nghi = cuoi ? n - cuoi : 0, truoc = G.b.length ? G.b[G.b.length - 1] : G.w0; dai = v.length; cuoi = n;
+      G.t += Math.min(nghi, 120000); if (nghi > 3000) G.p++; if (d < 0) G.x -= d; else G.k += d; if (d > 20) { G.l += d; }
+      var o = Math.min(239, Math.floor(G.t / 30000)); while (G.b.length <= o) G.b.push(truoc); G.b[o] = demChu(v);
+    }, true);
+    var g0 = window.fetch; window.fetch = function (u, o) { var m = rieng.exec(String(u && u.url || u)); if (!m) return g0.apply(this, arguments); var d0 = o && o.body ? JSON.parse(o.body) : {}; if (m[1] === 'save' || m[1] === 'exec') { if (G) d0.go = G; else delete d0.go; } if (m[1] === 'save') try { veXu(d0); } catch (e) { } return hoi(m[1], d0).then(function (k) { if (m[1] === 'hello' && k && k.saved) { if (k.saved.go && k.saved.go.b) G = k.saved.go; setTimeout(function () { try { veXu(k.saved); } catch (e) { } }, 400); } return new Response(JSON.stringify(Object.assign({ ok: true }, k)), { headers: { 'Content-Type': 'application/json' } }); }); };
     if (!B) return;
     var la = function (u) { return /script\.google(usercontent)?\.com\//.test(String(u && u.url || u)); };
     var doi = function (b) {
@@ -35,8 +49,8 @@
     document.addEventListener('submit', function (e) { if (!e.defaultPrevented && la(e.target.action)) { if (B.xemLai()) e.preventDefault(); else B.hung(doi(new FormData(e.target))); } });
   }.toString() + ')();';
   // sửa kiểu dáng cho mọi bài đã nạp, không cần nạp lại
-  const VA = '.sg button[aria-pressed=true],.sg.v button[aria-pressed=true]{background:var(--k)!important;color:#fff!important;border-color:var(--k)!important}';
-  const BANVA = 'v2'; // tăng số này khi đổi mã chèn, để máy học sinh bỏ bản đã nhớ
+  const VA = '.sg button[aria-pressed=true],.sg.v button[aria-pressed=true]{background:var(--k)!important;color:#fff!important;border-color:var(--k)!important}#lqxu{position:relative;display:inline-flex;align-items:center;gap:.3em;font-weight:800;font-variant-numeric:tabular-nums}#lqxu svg{width:1.7em;height:1.7em;display:block}#lqxu u{position:absolute;left:50%;top:100%;text-decoration:none;color:#8A5A00;background:#FEF3D9;border-radius:99px;padding:.05em .6em;opacity:0;pointer-events:none}#lqxu.co u{animation:lqxu 1.6s ease-out}@keyframes lqxu{0%{opacity:0;transform:translate(-50%,-.6em)}20%,70%{opacity:1;transform:translate(-50%,.2em)}100%{opacity:0;transform:translate(-50%,.7em)}}@media (prefers-reduced-motion:reduce){#lqxu.co u{animation:none}}.lqgo{margin-left:auto;font-size:.85em;color:var(--m,#56607C)}';
+  const BANVA = 'v3'; // tăng số này khi đổi mã chèn, để máy học sinh bỏ bản đã nhớ
   const chen = t => { const s = '<style>' + VA + '</style><script>' + CHEN + '<\/script>', m = /<head(\s[^>]*)?>/i.exec(t); if (m) return t.slice(0, m.index + m[0].length) + s + t.slice(m.index + m[0].length); const d = /<!doctype[^>]*>/i.exec(t); return d ? t.slice(0, d.index + d[0].length) + s + t.slice(d.index + d[0].length) : s + t; };
 
   /* ---- nén, giải nén ---- */
@@ -191,7 +205,7 @@
       const tt = Object.values(S.tuongTac);
       return { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12), phanTram: pt, diem, giay: S.giay, roi: S.roi, luu: S.luu, luc: new Date().toISOString(), am: S.am, chiTiet: S.goi || (tt.length ? { cauHoi: tt } : null) || S.oNhap || S.phu || null };
     }
-    async function gui(nem) { const g = goiNop(); S.vuaNop = Date.now(); S.am = []; try { const r = await o.nop(g, nem); o.bao(r && r.cho ? 'You’re offline. Your work is saved on this computer and will be sent when you’re back online.' : 'Received by Thầy Độ at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), r && r.cho ? 'loi' : 'duoc'); return r; } catch (e) { o.bao(e.message, 'loi'); if (nem) throw e; } }
+    async function gui(nem) { const g = goiNop(); S.vuaNop = Date.now(); S.am = []; try { const r = await o.nop(g, nem); o.bao(r && r.cho ? 'You’re offline. Your work is saved on this computer and will be sent when you’re back online.' : 'Received by Thầy Độ at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + (r && r.xu ? '. You earned ' + r.xu + (r.xu === 1 ? ' coin' : ' coins') : ''), r && r.cho ? 'loi' : 'duoc'); return r; } catch (e) { o.bao(e.message, 'loi'); if (nem) throw e; } }
     const dem = setInterval(() => { if (!document.hidden && o.che === 'lam') { S.giay++; if (S.giay % 20 === 0 && S.ban) luu(); } }, 1000);
     const an = () => { if (document.hidden && o.che === 'lam') { S.roi++; S.ban = true; luu(); if (o.giu && !o.lan && o.canh) o.canh(S.roi); } }; document.addEventListener('visibilitychange', an);
     function luu() { if (o.che !== 'lam') return; S.ban = false; o.luuDo({ luu: S.luu, giay: S.giay, roi: S.roi, tienDo: S.tienDo }); }
