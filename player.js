@@ -94,6 +94,12 @@
     return { kieu: zip ? kieu + '-zip' : 'html', vao, ten, dapAn, meta, giu: !/requestFullscreen|lms\.local/i.test(chu), coNop: /script\.google\.com\/macros|LMSSetValue|SetValue\(|lms\.local/.test(chu), manh: Math.ceil(gui.length / 3e6), lay: i => sangB64(gui.subarray(i * 3e6, (i + 1) * 3e6)), nang: file.size };
   }
 
+  // phiếu bài PDF của khoá học: gửi nguyên file
+  async function docPdf(file) {
+    const raw = new Uint8Array(await file.arrayBuffer()); if (!/%PDF-/.test(String.fromCharCode(...raw.subarray(0, 1024)))) throw Error('This file is not a real PDF.'); if (raw.length > 5e7) throw Error('This PDF is larger than 50 MB. Compress it first.');
+    return { kieu: 'pdf', vao: 'file.pdf', manh: Math.ceil(raw.length / 3e6), lay: i => sangB64(raw.subarray(i * 3e6, (i + 1) * 3e6)), nang: raw.length };
+  }
+
   /* gói nhiều bài: khung chung + dữ liệu + đáp án */
   const nenB64 = async t => sangB64(await chay(new Blob([t]), CompressionStream, 'gzip'));
 
@@ -108,17 +114,18 @@
   }
   async function chuanBi0(b, layManh, tien) {
     const khoa = b.id + '-' + b.ban + '-' + BANVA, reg = await dangKy(), url = GOC + 'run/' + khoa + '/', zip = /zip$/.test(b.kieu), vao = b.kieu === 'goi' || b.kieu === 'test' ? 'index.html' : b.vao; let c = null;
-    if (reg) { c = await caches.open('goi-' + khoa); if (await c.match(url + '__xong')) return { src: url + duong(vao) }; }
+    if (reg) { c = await caches.open('goi-' + khoa); if (await c.match(url + '__xong') && b.kieu === 'pdf') return { pdf: new Uint8Array(await (await c.match(url + duong(vao))).arrayBuffer()) }; if (await c.match(url + '__xong')) return { src: url + duong(vao) }; }
     const m = []; let xong = 0, k = 0; const tho = async () => { while (k < b.soManh) { const i = k++; const r = (await layManh(i)).d; m[i] = b.kieu === 'goi' && i ? r : tuB64(r); tien(++xong / b.soManh); } };
     await Promise.all([tho(), tho(), tho()]);
     if (b.kieu === 'goi') { const g = m.pop(); m.goi = g; } const bl = new Blob(m); let f;
-    if (b.kieu === 'test') f = { [vao]: new TextEncoder().encode(await ghepTest(b, m)) }; else if (zip) f = await moZip(new Uint8Array(await bl.arrayBuffer())); else f = { [vao]: await chay(bl, DecompressionStream, 'gzip') };
+    if (b.kieu === 'test') f = { [vao]: new TextEncoder().encode(await ghepTest(b, m)) }; else if (b.kieu === 'pdf') f = { [vao]: new Uint8Array(await bl.arrayBuffer()) }; else if (zip) f = await moZip(new Uint8Array(await bl.arrayBuffer())); else f = { [vao]: await chay(bl, DecompressionStream, 'gzip') };
     if (m.goi) f[vao] = new TextEncoder().encode(new TextDecoder().decode(f[vao]).replace('/*TASK*/null', () => m.goi.replace(/</g, '\\u003c')));
+    if (!reg && b.kieu === 'pdf') return { pdf: f[vao] };
     if (!reg) { if (zip) throw Error('This browser can’t open this task. Use Chrome or Edge, and not a private window.'); return { doc: chen(new TextDecoder().decode(f[vao])) }; }
     for (const t in f) { const h = /\.html?$/i.test(t); await c.put(url + duong(t), new Response(h ? chen(new TextDecoder().decode(f[t])) : f[t], { headers: { 'Content-Type': mime(t), 'Accept-Ranges': 'bytes' } })); }
     await c.put(url + '__xong', new Response('1'));
     for (const n of await caches.keys()) if (n.startsWith('goi-' + b.id + '-') && n !== 'goi-' + khoa) caches.delete(n);
-    return { src: url + duong(vao) };
+    return b.kieu === 'pdf' ? { pdf: f[vao] } : { src: url + duong(vao) };
   }
   // full test: lấy khung của bài đầu, gộp nội dung và audio các bài, đánh lại số câu
   async function ghepTest(b, m) {
@@ -181,7 +188,7 @@
     window.API = { LMSInitialize: api.mo, LMSGetValue: doc12, LMSSetValue: ghi, LMSCommit: cam, LMSFinish: api.dong, LMSGetLastError: () => loi, LMSGetErrorString: () => '', LMSGetDiagnostic: () => '' };
     window.API_1484_11 = { Initialize: api.mo, Terminate: api.dong, Commit: cam, SetValue: ghi, GetLastError: () => loi, GetErrorString: () => '', GetDiagnostic: () => '', GetValue: k => ({ 'cmi.learner_id': o.hs.ma, 'cmi.learner_name': o.hs.ten, 'cmi.mode': o.che === 'xem' ? 'review' : 'normal', 'cmi.entry': S.luu ? 'resume' : 'ab-initio', 'cmi.completion_status': S.d['cmi.completion_status'] || (o.luu ? 'incomplete' : 'not attempted'), 'cmi.success_status': S.d['cmi.success_status'] || 'unknown', 'cmi.score.raw': S.raw === null ? '' : String(S.raw) })[k] ?? doc12(k) };
     window.LQDBridge = {
-      xemLai: () => o.che === 'xem',
+      xemLai: () => o.che === 'xem' || o.che === 'hoc', // xem lại bài giảng: không gửi gì về Sheet
       hung(d, p) {
         if (o.che !== 'lam' || !d) return; if (p && p.finally) { S.bay.add(p); const x = () => S.bay.delete(p); p.then(x, x); }
         if (d.sum && d.action === 'save') { S.tienDo = d.sum; S.ban = true; if (!S.guiTD || Date.now() - S.guiTD > 60000) { S.guiTD = Date.now(); luu(); } return; } // khoá học tự lưu: chỉ chép tiến độ
@@ -193,13 +200,13 @@
     const tin = async e => { if (e.source !== o.khung.contentWindow || !e.data || !e.data.lqd) return; const r = { lqdXong: e.data.lqd }; try { r.kq = await window.LQDBridge.lms(e.data.v, e.data.d); } catch (x) { r.loi = x.message; } e.source && e.source.postMessage(r, '*'); }; addEventListener('message', tin);
     // các lệnh riêng của bài làm cho web này: https://lms.local/<lệnh>
     window.LQDBridge.lms = async (v, d) => {
-      if (v === 'hello') { let c = null; try { c = JSON.parse(S.luu); } catch (e) { } return { name: o.hs.ten, cls: o.hs.nhom || '', phut: o.phut || 0, beat: !!o.lop, saved: c, mode: { lam: 'do', thu: 'preview', xem: 'review' }[o.che], sent: o.lan || 0 }; }
+      if (v === 'hello') { let c = null; try { c = JSON.parse(S.luu); } catch (e) { } return { name: o.hs.ten, cls: o.hs.nhom || '', phut: o.phut || 0, beat: !!o.lop, saved: c, mode: { lam: 'do', thu: 'preview', hoc: 'preview', xem: 'review' }[o.che], sent: o.lan || 0 }; }
       if (v === 'save') { S.luu = JSON.stringify(d); S.ban = true; if (o.lop && o.che === 'lam' && window.LQDFB && !S.hl) S.hl = setTimeout(() => { S.hl = 0; if (!S.het) luu(); }, 1500); if (o.doan && o.che === 'lam' && d.ans) o.doan(d.ans); return {}; }
       if (v === 'beat') { if (o.che !== 'lam') return {}; S.ban = false; return await o.luuDo({ luu: S.luu, giay: S.giay, roi: S.roi, tienDo: S.tienDo }) || {}; }
       if (v === 'leave') { setTimeout(() => o.thoat && o.thoat(), 50); return {}; }
       if (v === 'check') { const k = await o.cham(d.ans); return { right: k.kq, where: k.cho, score: k.dung, total: k.tong, band: k.band, key: k.da, wait: k.cho_ }; }
       if (v === 'model') return { model: (await o.mau()).mau };
-      if (o.che === 'xem') throw Error('Read only'); if (o.che === 'thu') return { preview: true };
+      if (o.che === 'xem') throw Error('Read only'); if (o.che === 'thu' || o.che === 'hoc') return { preview: true };
       const t = tachAm(d); S.goi = t.sach; S.am = t.am; clearTimeout(hen); S.cho = false; S.diemMoi = S.xongMoi = false; const r = await gui(true); o.lan = (o.lan || 0) + 1; return { n: r.lan, percent: r.phanTram, scoreText: r.diem };
     };
     function henNop() { S.cho = true; clearTimeout(hen); hen = setTimeout(xa, 2200); o.bao('Sending to Thầy Độ…', 'cho'); }
@@ -240,5 +247,5 @@
     if (!n) throw Error('Choose at least one part.'); return { parts, cau, n };
   }
   async function goiTuVung(khung, T) { const h = khung.replace(/<script type="text\/plain" id="aud">[\s\S]*?<\/script>/, '').replace(/window\.TASK=(\{[\s\S]*?\});<\/script>/, () => 'window.TASK=' + JSON.stringify(T).replace(/</g, '\\u003c') + ';<\/script>'); return nenB64(h); }
-  window.LQDPlayer = { layBai, deTuVung, goiTuVung, nenB64, docFile, chuanBi, Phien, Thu, dangKy };
+  window.LQDPlayer = { layBai, deTuVung, goiTuVung, nenB64, docFile, docPdf, chuanBi, Phien, Thu, dangKy };
 })();
