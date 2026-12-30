@@ -18,6 +18,14 @@
 <div id="bao" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script>if(!window.LQD_API&&!window.LQD_DEMO)document.write('<script src="xemthu.js"><\/script>')</script>
+<script>
+// phụ huynh mở phiếu: hỏi dữ liệu ngay, không đợi tải xong web. f: bản chép ở Firebase (nhanh), g: bản mới nhất từ Google
+(function(){var m=/^#\/phieu\/([a-z0-9]{20,40})$/.exec(location.hash),F=window.LQD_FB;if(!m||!window.LQD_API)return;
+document.title='Phiếu học tập';document.getElementById('app').innerHTML='<main class="phi" lang="vi"><p class="mo">Thầy đang mở phiếu…</p></main>';
+['qr.js|script','font-latin.woff2|font','font-viet.woff2|font'].forEach(function(x){x=x.split('|');var l=document.createElement('link');l.rel='preload';l.href=x[0];l.as=x[1];if(x[1]==='font'){l.type='font/woff2';l.crossOrigin='';}document.head.appendChild(l)});
+window.LQDPH={id:m[1],f:F&&F.db?fetch(F.db.replace(/\/+$/,'')+'/phieu/'+m[1]+'.json').then(function(r){return r.ok?r.json():null}).catch(function(){return null}):Promise.resolve(null),
+g:fetch(window.LQD_API,{method:'POST',body:JSON.stringify({viec:'xemPhieu',the:'',id:m[1]})}).then(function(r){return r.json()}).catch(function(){return null})}})()
+</script>
 <script src="duo.js"></script><script src="stop.js"></script>
 <script src="player.js"></script>
 <script src="clock.js"></script>
