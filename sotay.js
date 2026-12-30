@@ -8,23 +8,23 @@ window.LQDSoTay = cc => {
   const HEN = [0, 1, 3, 7, 14, 30, 60], cat = (t, n) => String(t ?? '').trim().slice(0, n);
   const maTu = t => { const s = cat(t.w, 120) + '|' + (cat(t.vi, 300) || cat(t.en, 400)) + '|' + cat(t.vd, 700); let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return 'w' + a.toString(36) + b.toString(36); };
   let S = null, ai = '', hen = 0, dangGui = null, tam = {};
-  const cua = () => cc.toi() ? cc.toi().ma : '', rong = () => ({ tu: [], cho: { them: [], bo: [], hoc: {} }, tai: 0 });
-  function mo() { const m = cua(); if (S && ai === m) return S; ai = m; tam = {}; try { S = JSON.parse(nho.doc('so:' + m)) || rong(); } catch (e) { S = rong(); } return S; }
-  const giu = () => nho.ghi('so:' + ai, JSON.stringify(S)), coCho = () => S.cho.them.length || S.cho.bo.length || Object.keys(S.cho.hoc).length;
+  const cua = () => cc.toi() ? cc.toi().ma : '', rong = () => ({ tu: [], cho: { them: [], bo: [], hoc: {}, ngay: {} }, ngay: {}, tai: 0 });
+  function mo() { const m = cua(); if (S && ai === m) return S; ai = m; tam = {}; try { S = JSON.parse(nho.doc('so:' + m)) || rong(); } catch (e) { S = rong(); } S.ngay = S.ngay || {}; S.cho.ngay = S.cho.ngay || {}; return S; }
+  const giu = () => nho.ghi('so:' + ai, JSON.stringify(S)), coCho = () => S.cho.them.length || S.cho.bo.length || Object.keys(S.cho.hoc).length || Object.keys(S.cho.ngay).length;
   const hinhCua = id => tam[id] || (tam[id] = nho.doc('hinh:' + id)), giuHinh = (id, h) => { tam[id] = h; try { nho.ghi('hinh:' + id, h); } catch (e) { } };
   const denHen = t => !t.n || t.n <= nay(), soHen = () => { if (!cua()) return 0; mo(); return S.tu.filter(denHen).length; };
 
   function guiSau(ms) { clearTimeout(hen); hen = setTimeout(() => dongBo().catch(() => { }), ms); }
   async function dongBo() { // gửi phần đang chờ; hỏng thì giữ lại, lần sau gửi tiếp
     if (dangGui) return dangGui; if (!cua() || !coCho()) return; mo(); const m = ai, g = S.cho; S.cho = rong().cho; S.dang = g; giu();
-    dangGui = goi('luuTu', { them: g.them.map(t => ({ ...t, svg: hinhCua(maTu(t)) || '' })), bo: g.bo, hoc: Object.entries(g.hoc).map(([id, x]) => ({ id, ...x })) }).then(() => { if (ai === m) { delete S.dang; giu(); } }, e => { if (ai === m) { tra(); giu(); } throw e; }).finally(() => { dangGui = null; if (ai === m && coCho() && !S.dang) guiSau(4000); });
+    dangGui = goi('luuTu', { them: g.them.map(t => ({ ...t, svg: hinhCua(maTu(t)) || '' })), bo: g.bo, hoc: Object.entries(g.hoc).map(([id, x]) => ({ id, ...x })), ngay: Object.entries(g.ngay || {}).map(([d, x]) => ({ d, ...x })) }).then(() => { if (ai === m) { delete S.dang; giu(); } }, e => { if (ai === m) { tra(); giu(); } throw e; }).finally(() => { dangGui = null; if (ai === m && coCho() && !S.dang) guiSau(4000); });
     return dangGui;
   }
-  function tra() { const g = S.dang; if (!g) return; delete S.dang; const sauBo = new Set(S.cho.bo), sauThem = new Set(S.cho.them.map(maTu)); S.cho.them = g.them.filter(t => !sauBo.has(maTu(t)) && !sauThem.has(maTu(t))).concat(S.cho.them); S.cho.bo = g.bo.filter(id => !sauThem.has(id) && !sauBo.has(id)).concat(S.cho.bo); S.cho.hoc = { ...g.hoc, ...S.cho.hoc }; }
+  function tra() { const g = S.dang; if (!g) return; delete S.dang; const sauBo = new Set(S.cho.bo), sauThem = new Set(S.cho.them.map(maTu)); S.cho.them = g.them.filter(t => !sauBo.has(maTu(t)) && !sauThem.has(maTu(t))).concat(S.cho.them); S.cho.bo = g.bo.filter(id => !sauThem.has(id) && !sauBo.has(id)).concat(S.cho.bo); S.cho.hoc = { ...g.hoc, ...S.cho.hoc }; Object.entries(g.ngay || {}).forEach(([d, x]) => cong(S.cho.ngay, d, x.n, x.g)); }
   async function tai() { // lấy sổ từ máy chủ, để học trên máy nào cũng thấy đủ
-    mo(); const m = ai; if (S.dang && !dangGui) tra(); await dongBo(); const r = await goi('soTay'); if (ai !== m) return false; if (coCho() || S.dang) return false; const cu = JSON.stringify(S.tu); S.tu = r.tu.sort((a, b) => a.luc < b.luc ? 1 : -1); S.tai = Date.now(); giu();
+    mo(); const m = ai; if (S.dang && !dangGui) tra(); await dongBo(); const r = await goi('soTay'); if (ai !== m) return false; if (coCho() || S.dang) return false; const cu = JSON.stringify([S.tu, S.ngay]); S.tu = r.tu.sort((a, b) => a.luc < b.luc ? 1 : -1); S.ngay = Object.fromEntries((r.ngay || []).map(x => [x.d, { n: x.n, g: x.g }])); S.tai = Date.now(); giu();
     const thieu = S.tu.filter(t => t.hinh && !hinhCua(t.id)).map(t => t.id); for (let i = 0; i < thieu.length; i += 60) { const h = await goi('hinhTu', { ids: thieu.slice(i, i + 60) }); if (ai !== m) return false; Object.entries(h.hinh).forEach(([id, x]) => giuHinh(id, x)); }
-    return cu !== JSON.stringify(S.tu) || thieu.length > 0;
+    return cu !== JSON.stringify([S.tu, S.ngay]) || thieu.length > 0;
   }
   function them(t, svg) {
     mo(); t = { w: cat(t.w, 120), ipa: cat(t.ipa, 120), pos: cat(t.pos, 40), vi: cat(t.vi, 300), en: cat(t.en, 400), vd: cat(t.vd, 700), ng: cat(t.ng, 160) }; const id = maTu(t); if (S.tu.some(x => x.id === id)) return id; if (svg) giuHinh(id, svg);
@@ -34,7 +34,14 @@ window.LQDSoTay = cc => {
   // nhớ đúng hẹn: lên một mức. Ôn thêm khi chưa tới hẹn thì không lên. Quên: về đầu, mai gặp lại
   function ghiNho(id, nhoDuoc, daSai) {
     const t = S.tu.find(x => x.id === id); if (!t) return; if (nhoDuoc) { t.d++; if (!daSai && denHen(t)) { t.h = Math.min(6, t.h + 1); t.n = sauNgay(HEN[t.h]); } } else { t.s++; t.h = t.h > 3 ? 1 : 0; t.n = sauNgay(1); }
-    S.cho.hoc[id] = { h: t.h, n: t.n, d: t.d, s: t.s }; giu(); guiSau(6000);
+    S.cho.hoc[id] = { h: t.h, n: t.n, d: t.d, s: t.s }; ghiNgay(id); giu(); guiSau(6000);
+  }
+  // ngày nào có luyện thì ghi ngày đó: số từ khác nhau và số giây, mỗi lần trả lời tính nhiều nhất 60 giây
+  const cong = (o, d, n, g) => { const x = o[d] = o[d] || { n: 0, g: 0 }; x.n += n; x.g += g; }; let mocLuc = 0;
+  function ghiNgay(id) { const d = nay(), h = S.hn && S.hn.d === d ? S.hn : S.hn = { d, id: [] }, moi = h.id.includes(id) ? 0 : 1, l = Date.now(), g = Math.max(1, Math.min(60, Math.round((l - mocLuc) / 1000))); mocLuc = l; if (moi) h.id.push(id); cong(S.ngay, d, moi, g); cong(S.cho.ngay, d, moi, g); }
+  function lichHoc() { // các ngày trong tháng này, ngày có học thì tô
+    const t = nay().slice(0, 7), n = +nay().slice(8), so = new Date(+t.slice(0, 4), +t.slice(5), 0).getDate(), co = i => S.ngay[t + '-' + hai(i)], k = Array.from({ length: n }, (_, i) => co(i + 1)).filter(Boolean).length, dau1 = [...Object.keys(S.ngay), ...S.tu.map(x => iso(new Date(x.luc)))].sort()[0] || nay(); let lien = 0; const d = new Date(); if (!S.ngay[iso(d)]) d.setDate(d.getDate() - 1); while (S.ngay[iso(d)]) { lien++; d.setDate(d.getDate() - 1); }
+    return `<section class="lhoc"><h2>Study days in ${new Date().toLocaleDateString('en-GB', { month: 'long' })}</h2><p class="mo">${k ? sl(k, 'day') + ' so far' + (lien > 1 ? ', ' + lien + ' days in a row' : '') : 'None yet'}. A day counts when you practise words on this page.${S.ngay[nay()] ? '' : ' You have not practised today.'}</p><ol>${Array.from({ length: so }, (_, i) => { const x = co(i + 1), v = i + 1 > n || t + '-' + hai(i + 1) < dau1; return `<li class="${x ? 'c' : v ? 'v' : ''}${i + 1 === n ? ' n' : ''}" aria-label="${i + 1}: ${x ? sl(x.n, 'word') : v ? 'nothing to show' : 'no practice'}"${x ? ` title="${sl(x.n, 'word')}"` : ''}>${i + 1}</li>`; }).join('')}</ol></section>`;
   }
   // chọn từ để ôn: tới hẹn trước, còn chỗ thì bốc thêm, từ càng thuộc càng ít gặp
   const tron = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -59,6 +66,7 @@ window.LQDSoTay = cc => {
     app.innerHTML = dau('tu') + `<main class="than so"><div class="hang"><h1>Word notebook</h1><button class="nut nhe day" id="tumoi">Add a word</button></div>` + (!n ? `<div class="trong">${cc.hinhSo()}<div><p><b>No words here yet.</b></p><p style="margin-top:.4rem">Open a task and choose <b>Save words</b> at the top. Pick the words you want to learn again, and they will be here with their picture, meaning and examples.</p></div></div>` : `<p class="mo" style="margin-top:.4rem">${sl(n, 'word')}, ${hn ? hn + ' to review today' : 'nothing to review today'}${thuoc ? ', ' + thuoc + ' known well' : ''}</p>
 <form class="on" id="on"><fieldset><legend>Practise with</legend><div class="kieu"><label><input type="radio" name="kieu" value="the"${DAT.kieu === 'the' ? ' checked' : ''}><span>${cc.icThe}<b>Flip cards</b><small>See the word, say the meaning, then turn the card.</small></span></label><label><input type="radio" name="kieu" value="ghep"${DAT.kieu === 'ghep' ? ' checked' : ''}><span>${cc.icGhep}<b>Matching</b><small>Pair each word with its meaning until the grid is empty.</small></span></label></div></fieldset>
 <div class="tuy"><fieldset><legend>Number of words</legend><div class="dem"><button type="button" data-c="-5" aria-label="Fewer words">−</button><input name="so" type="number" inputmode="numeric" min="1" max="${toiDa}" value="${Math.min(DAT.so, toiDa)}" aria-label="Number of words"><button type="button" data-c="5" aria-label="More words">+</button><button type="button" class="lk" data-het="1">All ${n}</button></div></fieldset><fieldset><legend>Time</legend><div class="cm2"><label><input type="radio" name="gio" value="0"${DAT.gio ? '' : ' checked'}><span>Untimed</span></label><label><input type="radio" name="gio" value="1"${DAT.gio ? ' checked' : ''}><span>Timed</span></label></div></fieldset><label class="giay1">Seconds for each card<select name="giay">${[5, 10, 15, 20].map(x => `<option${(DAT.giay || 10) === x ? ' selected' : ''}>${x}</option>`).join('')}</select></label><button class="nut">Start</button></div><p class="mo">Words you know come back less and less often: after 1 day, then 3, 7, 14, 30 and 60 days. Words you forget come back tomorrow.</p></form>
+${lichHoc()}
 <div class="hang" style="margin-top:2.6rem"><div class="tab" role="group" aria-label="Show" style="margin:0;flex-wrap:wrap">${[['', 'All', n], ['hen', 'Review today', hn], ['hoc', 'Learning', n - thuoc], ['thuoc', 'Known well', thuoc]].map(([k, t, x]) => `<button data-loc="${k}" aria-pressed="${k === loc}">${t} <b>${x}</b></button>`).join('')}</div><input id="timtu" type="search" class="day" placeholder="Find a word" aria-label="Find a word" value="${esc(tim)}"></div><div id="dstu"></div>`) + '</main>';
     $('#ra').onclick = cc.ra; cc.ganDau(); $('#tumoi').onclick = tuMoi; if (!n) return; veDs();
     $$('[data-loc]').forEach(b => b.onclick = () => { loc = b.dataset.loc; $$('[data-loc]').forEach(x => x.setAttribute('aria-pressed', x === b)); veDs(); }); $('#timtu').oninput = e => { tim = e.target.value; veDs(); };
@@ -74,7 +82,7 @@ window.LQDSoTay = cc => {
   /* ---------- luyện tập ---------- */
   const khungOn = than => { app.innerHTML = `<main class="luyen">${than}</main>`; scrollTo(0, 0); }, phut = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + hai(s % 60); };
   let dungOn = () => { };
-  function batDau(ds) { if (!ds.length) return; dungOn(); dangOn = true; DAT.kieu === 'ghep' && ds.length > 1 ? onGhep(ds) : onThe(ds); }
+  function batDau(ds) { if (!ds.length) return; dungOn(); dangOn = true; mocLuc = Date.now(); DAT.kieu === 'ghep' && ds.length > 1 ? onGhep(ds) : onThe(ds); }
   const thoatOn = () => { dungOn(); dangOn = false; dongBo().catch(() => { }); ve(); };
   function onThe(ds) {
     const hang = [...ds], sai = new Set(), nhoL = new Set(), tong = ds.length, dem = DAT.gio ? DAT.giay * 1000 : 0; let t, lat = false, hg = 0, hetGio = false, bd = Date.now(); const phim = e => { if ($('dialog') || e.target.matches && e.target.matches('input,textarea')) return; if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest && e.target.closest('button')) return; e.preventDefault(); if (!lat) mat2(); } else if (lat && !hetGio && e.key === 'ArrowLeft') tra1(false); else if (lat && !hetGio && e.key === 'ArrowRight') tra1(true); else if (e.key === 'Escape') thoatOn(); };
