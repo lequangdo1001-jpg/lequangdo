@@ -158,3 +158,6 @@ dialog.rongh:has(.bem){width:min(58rem,96vw)}.gioc{max-width:8rem}.bem{margin-to
 .tl small{display:block;font-size:.85em;font-weight:500;color:var(--mo)}.loc.tk{grid-template-columns:1fr 1fr;gap:.8rem 1rem;margin-bottom:.9rem}.loc.tk select,.loc.tk input{min-width:0;width:100%}#dtk{max-height:42vh}.dtl .mo .lk{padding:0;min-height:0}
 @media (max-width:820px){.dtl [data-xb]{grid-column:2;justify-self:start}.dtl [data-go]{grid-column:3}.dtl .mo .lk{grid-row:auto}}
 @media (max-width:480px){.loc.tk{gap:.6rem}}
+/* ba phần gửi PHHS: con đã làm được, con cần làm, kế hoạch tháng tới */
+.khs{border-block:1px solid var(--ke);padding:1.1rem 0 1.2rem;margin-bottom:1.2rem;display:grid;gap:.9rem}.khs h3{margin:0}.khs textarea{overflow:hidden;resize:none;line-height:1.5}.khs textarea:disabled{background:#EEF1F6}.khs>.hang{gap:.4rem 1rem}
+.a4.dt .d5{grid-auto-flow:row;gap:12px;margin-top:26px}.a4.dt .d5>div{padding:14px 16px 15px}.a4.dt .d5 li+li{margin-top:6px}
