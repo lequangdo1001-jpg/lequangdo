@@ -161,3 +161,7 @@ dialog.rongh:has(.bem){width:min(58rem,96vw)}.gioc{max-width:8rem}.bem{margin-to
 /* ba phần gửi PHHS: con đã làm được, con cần làm, kế hoạch tháng tới */
 .khs{border-block:1px solid var(--ke);padding:1.1rem 0 1.2rem;margin-bottom:1.2rem;display:grid;gap:.9rem}.khs h3{margin:0}.khs textarea{overflow:hidden;resize:none;line-height:1.5}.khs textarea:disabled{background:#EEF1F6}.khs>.hang{gap:.4rem 1rem}
 .a4.dt .d5{grid-auto-flow:row;gap:12px;margin-top:26px}.a4.dt .d5>div{padding:14px 16px 15px}.a4.dt .d5 li+li{margin-top:6px}
+/* từ điển: từ đã tra trong bài viết, đường dẫn Cambridge sau khi nộp */
+.ktra{margin-top:1.6rem}.ktra table{width:100%;margin-top:.6rem}.ktra td,.ktra th{padding:.45rem .8rem .45rem 0;text-align:left;vertical-align:top}
+.tdt{margin-top:2.2rem;max-width:46rem}.tdt ul{list-style:none;margin:.9rem 0 0;padding:0;border-top:1px solid var(--ke)}.tdt li{display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--ke)}.tdt li span{color:var(--mo)}.tdt .cam{margin-left:auto}
+.cam{display:inline-flex;align-items:center;min-height:40px}

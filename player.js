@@ -88,7 +88,60 @@
     }
     var hen = 0; goi({}).then(function (ok) { if (ok) new MutationObserver(function () { if (!hen) hen = setTimeout(function () { hen = 0; ve(); }, 60); }).observe(document.body, { childList: true, subtree: true }); }).catch(function () { });
   }
-  const CHEN = LQHL.toString() + ';' + LQSOTU.toString() + ';(' + function () {
+  /* Từ điển trong bài viết: nút "Dictionary" dưới ô viết, tra ngay trong trang nên không tính là thoát màn hình. Không có trong test.
+   * G: { ds: các từ đã tra, luu: hàm lưu danh sách }. Trong lúc làm không có đường dẫn ra ngoài. */
+  function LQTRA(hoi, G) {
+    var T = window.TASK; if (!T || T.full || window.__lqtd) return; window.__lqtd = 1;
+    var e0 = document.createElement('div'), esc = function (t) { e0.textContent = t == null ? '' : t; return e0.innerHTML.replace(/"/g, '&quot;'); }, mo = false, chieu = 'en', nho = {}, luot = 0, xem = null, chuoi = '', pn = null, luuTu = {};
+    var st = document.createElement('style'); st.textContent = '.lqtb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:.45em;font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;color:#1F64A8;background:#E2EEFA;border-radius:8px;padding:.55em .9em;min-height:42px;white-space:nowrap}.lqtb svg{width:21px;height:21px;flex:none}.lqtb[aria-expanded=true]{background:#1F64A8;color:#fff}.lqtb:focus-visible,.lqtd button:focus-visible,.lqtd input:focus-visible{outline:3px solid #1F64A8;outline-offset:2px}'
+      + '.wr.lqm{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(19rem,23rem)}.wr>.lqtd{padding:1.1rem 1.2rem 1.4rem}.lqtd{background:#fff;border-left:1px solid #DDE1EA;color:#1F2A4A;font-size:17px;line-height:1.4;overflow:auto;-webkit-user-select:none;user-select:none}.lqtd header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem}.lqtd h2{font-size:1.35rem;line-height:1.2;margin:0}'
+      + '.lqtd button{font:inherit;cursor:pointer}.lqtd .x{all:unset;box-sizing:border-box;cursor:pointer;padding:.5em .7em;min-height:42px;display:grid;place-items:center;border-radius:8px;color:#1F64A8;font-weight:700;font-size:16px}.lqtd .x:hover{background:#F4F6FA}.lqtd .ch{display:grid;grid-template-columns:1fr 1fr;background:#EEF1F6;border-radius:9px;padding:3px;margin-bottom:.6rem}.lqtd .ch button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font-size:15.500px;font-weight:600;padding:.45em .3em;min-height:38px;border-radius:7px;color:#56607C}.lqtd .ch button[aria-pressed=true]{background:#fff;color:#1F2A4A;box-shadow:0 1px 3px rgba(31,42,74,.18)}'
+      + '.lqtd form{display:flex;gap:.5rem;margin:0 0 1rem}.lqtd input{flex:1;min-width:0;font:inherit;font-size:17px;color:inherit;background:#fff;border:1.500px solid #8E97AD;border-radius:8px;padding:.5em .7em;min-height:44px;-webkit-user-select:text;user-select:text}.lqtd form button{border:0;border-radius:8px;background:#1F64A8;color:#fff;font-weight:700;padding:0 1em;min-height:44px}.lqtd .mo{color:#56607C;margin:0}.lqtd .tdw{font-size:1.5rem;font-weight:800;line-height:1.2;margin:0;overflow-wrap:anywhere}.lqtd .tdi{color:#56607C;margin:.1rem 0 .5rem}.lqtd .tdv{font-size:1.15rem;font-weight:700;color:#2F6E4B;margin:0}.lqtd .tdm{font-size:15px;color:#56607C;margin:.1rem 0 0}'
+      + '.lqtd ol{margin:.9rem 0 0;padding:0;list-style:none;display:grid;gap:.85rem}.lqtd li i{display:block;color:#56607C;font-size:15px}.lqtd li p{margin:0}.lqtd li .v2{color:#2F6E4B}.lqtd li q{display:block;color:#56607C;quotes:none}.lqtd .dn,.lqtd .cu{display:flex;flex-wrap:wrap;gap:.4rem;margin:.9rem 0 0;align-items:center}.lqtd .dn button,.lqtd .cu button{border:0;border-radius:7px;background:#EEF1F6;color:#1F2A4A;padding:.35em .7em;min-height:36px;font-size:16px}.lqtd .lqtb{margin-top:1rem}.lqtd article+article{border-top:1px solid #DDE1EA;margin-top:1.2rem;padding-top:1.2rem}.lqtd .ng{font-size:14px;color:#56607C;margin:1.4rem 0 0;border-top:1px solid #DDE1EA;padding-top:.7rem}.lqtd .er{color:#B3261E;margin:0}'
+      + '@media (max-width:1180px) and (min-width:861px){.wr.lqm{grid-template-columns:minmax(19rem,1fr) minmax(0,1.25fr)}.wr.lqm>div:first-child{display:none!important}.wr.lqm>.lqtd{order:-1;border-left:0;border-right:1px solid #DDE1EA}}@media (max-width:860px){.wr.lqm{grid-template-columns:minmax(0,1fr)}.wr>.lqtd{position:fixed;left:0;right:0;bottom:0;max-height:58vh;z-index:60;border:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 28px rgba(31,42,74,.28)}}'; (document.head || document.documentElement).appendChild(st);
+    var IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><path d="M5 18a2 2 0 0 1 2-2h12M9.500 7.500h5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>';
+    var oViet = function () { return document.querySelector('.wr textarea[aria-label="Essay"]'); };
+    var coDau = function (t) { return /[àáảãạăằắẳẵặâầấẩẫậđèẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i.test(t.normalize('NFC')); };
+    function nut() {
+      var t = oViet(); if (!t || t.readOnly) { if (pn && pn.isConnected) pn.remove(); return; } var r = t.parentElement.querySelector('.row'); if (!r) return;
+      if (!r.querySelector('.lqtb')) { var b = document.createElement('button'); b.type = 'button'; b.className = 'lqtb'; b.setAttribute('data-nohl', ''); b.setAttribute('aria-expanded', mo); b.innerHTML = IC + 'Dictionary'; r.insertBefore(b, r.firstElementChild ? r.firstElementChild.nextSibling : null);
+        b.onclick = function () { var c = t.value.slice(t.selectionStart, t.selectionEnd).trim(); if (mo && !c) return dat(false); dat(true); if (c && c.split(/\s+/).length <= 3) { chieu = 'en'; veChieu(); pn.querySelector('input').value = c; tra(c); } }; }
+      if (mo && !(pn && pn.isConnected)) dat(true, 1);
+    }
+    function dat(m, im) {
+      mo = m; var t = oViet(), w = t && t.closest('.wr'); if (!w) return; if (!pn) dung(); w.classList.toggle('lqm', m); if (m) { if (pn.parentElement !== w) w.appendChild(pn); if (!im) pn.querySelector('input').focus({ preventScroll: true }); } else { pn.remove(); t.focus({ preventScroll: true }); }
+      [].forEach.call(document.querySelectorAll('.row .lqtb'), function (b) { b.setAttribute('aria-expanded', m); });
+    }
+    function veChieu() { [].forEach.call(pn.querySelectorAll('.ch button'), function (b) { b.setAttribute('aria-pressed', b.dataset.c === chieu); }); var i = pn.querySelector('input'); i.placeholder = chieu === 'en' ? 'English word' : 'Từ tiếng Việt'; i.lang = chieu; }
+    function dung() {
+      pn = document.createElement('section'); pn.className = 'lqtd'; pn.setAttribute('aria-label', 'Dictionary'); pn.setAttribute('data-nohl', '');
+      pn.innerHTML = '<header><h2>Dictionary</h2><button type="button" class="x">Close</button></header><div class="ch" role="group" aria-label="Direction"><button type="button" data-c="en">English to Vietnamese</button><button type="button" data-c="vi">Vietnamese to English</button></div><form><input type="text" maxlength="45" aria-label="Word to look up" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" enterkeyhint="search"><button type="submit">Look up</button></form><div class="kq" role="status" aria-live="polite"></div><p class="ng">Thầy Độ can see the words you look up. Definitions: Wiktionary (CC BY-SA), through FreeDictionaryAPI.com. Other translations: Google.</p>';
+      ['keydown', 'keyup', 'keypress', 'input', 'change', 'pointerdown'].forEach(function (k) { pn.addEventListener(k, function (e) { if (k === 'keydown' && e.key === 'Escape') { e.preventDefault(); dat(false); } e.stopPropagation(); }); });
+      pn.querySelector('.x').onclick = function () { dat(false); }; pn.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); e.stopPropagation(); tra(pn.querySelector('input').value); });
+      pn.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { chieu = b.dataset.c; veChieu(); pn.querySelector('input').focus(); } if (b.dataset.t) { chieu = b.dataset.d || 'en'; veChieu(); pn.querySelector('input').value = b.dataset.t; tra(b.dataset.t); } if (b.dataset.s) luu(+b.dataset.s); });
+      veChieu(); veCu();
+    }
+    function veCu() { var co = {}, ds = G.ds.slice().reverse().filter(function (x) { var k = x.c + x.q; return co[k] ? 0 : co[k] = 1; }).slice(0, 12); pn.querySelector('.kq').innerHTML = ds.length ? '<p class="mo">Words you looked up</p><div class="cu">' + ds.map(function (x) { return '<button type="button" data-d="' + x.c + '" data-t="' + esc(x.q) + '"' + (x.c === 'vi' ? ' lang="vi"' : '') + '>' + esc(x.q) + '</button>'; }).join('') + '</div>' : '<p class="mo">Look up one word or a short phrase. You can look up as many as you need.</p>'; }
+    function tra(t) {
+      t = String(t || '').trim().replace(/\s+/g, ' '); var o = pn.querySelector('.kq'); if (!t) return veCu(); if (chieu === 'en' && coDau(t)) { chieu = 'vi'; veChieu(); } if (t.split(' ').length > (chieu === 'vi' ? 5 : 3)) { o.innerHTML = '<p class="er">Look up one word or a short phrase, not a sentence.</p>'; return; }
+      var c = chieu, k = c + ':' + t.toLowerCase(), l = ++luot; chuoi = t; if (nho[k]) return ra(nho[k], 1); o.innerHTML = '<p class="mo">Looking up “' + esc(t) + '”…</p>';
+      hoi('tra', { tu: t, chieu: c }).then(function (r) { if (!r || !r.e) throw Error('The dictionary is not available right now.'); nho[k] = r; if (l === luot) ra(r); }).catch(function (e) { if (l === luot) o.innerHTML = '<p class="er">' + esc(e.message) + '</p>'; });
+    }
+    function ra(r) {
+      xem = r; var o = pn.querySelector('.kq'), cuoi = G.ds[G.ds.length - 1]; if (!cuoi || cuoi.q !== r.q || cuoi.c !== r.c) { G.ds.push({ q: r.q, c: r.c, r: r.e.map(function (e) { return e.w; }), n: new Date().toISOString() }); if (G.ds.length > 300) G.ds.shift(); G.luu(); }
+      if (!r.e.length) { o.innerHTML = '<p><b>No entry for “' + esc(r.q) + '”.</b></p><p class="mo">' + (r.c === 'en' ? 'Check the spelling, or look it up in Vietnamese.' : 'Try a shorter or more common word.') + '</p>'; return; }
+      o.innerHTML = r.e.map(function (e, i) {
+        return '<article><p class="tdw">' + esc(e.w) + '</p><p class="tdi">' + esc(e.ipa || '') + (e.dang ? (e.ipa ? '. ' : '') + '“' + esc(e.dang) + '” is a form of this word' : '') + '</p>' + (e.vi ? '<p class="tdv" lang="vi">' + esc(e.vi) + '</p>' + (e.may ? '<p class="tdm">Machine translation, it may not fit your sentence</p>' : '') : '')
+          + (e.s.length ? '<ol>' + e.s.map(function (s) { return '<li>' + (s.pos ? '<i>' + esc(s.pos) + '</i>' : '') + (s.en ? '<p>' + esc(s.en) + '</p>' : '') + (s.vi && s.vi !== e.vi ? '<p class="v2" lang="vi">' + esc(s.vi) + '</p>' : '') + (s.vd ? '<q>' + esc(s.vd) + '</q>' : '') + '</li>'; }).join('') + '</ol>' : '')
+          + (e.dn && e.dn.length ? '<div class="dn"><span class="mo">Similar</span>' + e.dn.map(function (d) { return '<button type="button" data-t="' + esc(d) + '">' + esc(d) + '</button>'; }).join('') + '</div>' : '') + (e.vi || e.s.length && e.s[0].en ? '<button type="button" class="lqtb" data-s="' + i + '"></button>' : '') + '</article>';
+      }).join(''); pn.scrollTop = 0; r.e.forEach(function (e, i) { nutLuu(i); if (luuTu[e.w] === undefined) hoi('tu', { ds: [the(e)] }).then(function (k) { if (k && k.co) { luuTu[e.w] = k.co[0]; nutLuu(i, r); } }).catch(function () { }); });
+    }
+    function the(e) { var s = e.s[0] || {}; return { w: e.w, ipa: e.ipa || '', pos: s.pos || '', vi: e.vi || '', en: s.en || '', vd: s.vd || '', tra: 1 }; }
+    function nutLuu(i, r) { if (r && r !== xem) return; var b = pn.querySelector('[data-s="' + i + '"]'), e = xem.e[i]; if (!b) return; b.hidden = luuTu[e.w] === undefined; b.style.display = b.hidden ? 'none' : ''; b.setAttribute('aria-pressed', !!luuTu[e.w]); b.textContent = luuTu[e.w] ? 'Saved in my notebook' : 'Save to my notebook'; }
+    function luu(i) { var e = xem.e[i], g = the(e), on = !luuTu[e.w], r = xem; hoi('tu', on ? { ds: [g], them: [g] } : { ds: [g], bo: [g] }).then(function (k) { if (k && k.co) { luuTu[e.w] = k.co[0]; nutLuu(i, r); } }).catch(function () { }); }
+    var hen = 0; nut(); new MutationObserver(function () { if (!hen) hen = setTimeout(function () { hen = 0; nut(); }, 60); }).observe(document.body, { childList: true, subtree: true });
+  }
+  const CHEN = LQHL.toString() + ';' + LQTRA.toString() + ';' + LQSOTU.toString() + ';(' + function () {
     var B = null, w = window; try { for (var i = 0; i < 10 && !B; i++) { B = w.LQDBridge; if (w === w.parent) break; w = w.parent; } } catch (e) { }
     var rieng = /^https:\/\/lms\.local\/(\w+)/, hop = null, dem = 0;
     var hoi = B ? function (v, d) { return B.lms(v, d); } : function (v, d) { // khung xem trước cô lập: nói qua tin nhắn
@@ -112,7 +165,8 @@
     /* bút highlight dùng chung: chỗ đã tô lưu kèm bài làm, trong hlx */
     var luuCuoi = null, henHL = 0, moHL = function (k) { if (!k) return; luuCuoi = k.saved || luuCuoi; LQHL(); if (!window.__lqhl) return; __lqhl.set(k.saved && k.saved.hlx, k.mode === 'review'); __lqhl.khi(function () { clearTimeout(henHL); henHL = setTimeout(function () { if (luuCuoi) hoi('save', Object.assign({}, luuCuoi, { hlx: __lqhl.get() })); }, 900); }); };
     if (B && B.khongCanh) ['fullscreenchange', 'webkitfullscreenchange', 'visibilitychange'].forEach(function (t) { addEventListener(t, function (e) { if (!(window.TASK && window.TASK.hsg)) e.stopImmediatePropagation(); }, true); }); // BTVN HSG làm bằng khung khác: bỏ luật thoát 3 lần
-    var g0 = window.fetch; window.fetch = function (u, o) { var m = rieng.exec(String(u && u.url || u)); if (!m) return g0.apply(this, arguments); var d0 = o && o.body ? JSON.parse(o.body) : {}; if (m[1] === 'save') { clearTimeout(henHL); if (window.__lqhl && __lqhl.get().length) d0.hlx = __lqhl.get(); else delete d0.hlx; luuCuoi = d0; } if (m[1] === 'save' || m[1] === 'exec') { if (G) d0.go = G; else delete d0.go; } if (m[1] === 'save') try { veXu(d0); } catch (e) { } return hoi(m[1], d0).then(function (k) { if (m[1] === 'hello') { moHL(k); if (B) setTimeout(function () { try { LQSOTU(hoi); } catch (e) { console.error(e); } }, 60); } if (m[1] === 'hello' && k && k.saved) { if (k.saved.go && k.saved.go.b) G = k.saved.go; setTimeout(function () { try { veXu(k.saved); } catch (e) { } }, 400); } return new Response(JSON.stringify(Object.assign({ ok: true }, k)), { headers: { 'Content-Type': 'application/json' } }); }); };
+    var TRA = { ds: [], luu: function () { if (!luuCuoi) return; luuCuoi.tra = TRA.ds; hoi('save', Object.assign({}, luuCuoi)); } }; // các từ em đã tra, lưu và nộp kèm bài
+    var g0 = window.fetch; window.fetch = function (u, o) { var m = rieng.exec(String(u && u.url || u)); if (!m) return g0.apply(this, arguments); var d0 = o && o.body ? JSON.parse(o.body) : {}; if (m[1] === 'save') { clearTimeout(henHL); if (window.__lqhl && __lqhl.get().length) d0.hlx = __lqhl.get(); else delete d0.hlx; luuCuoi = d0; } if (m[1] === 'save' || m[1] === 'exec') { if (G) d0.go = G; else delete d0.go; if (TRA.ds.length) d0.tra = TRA.ds; else delete d0.tra; } if (m[1] === 'save') try { veXu(d0); } catch (e) { } return hoi(m[1], d0).then(function (k) { if (m[1] === 'hello') { moHL(k); if (k && k.saved && Array.isArray(k.saved.tra)) TRA.ds = k.saved.tra; if (k && k.tra) setTimeout(function () { try { LQTRA(hoi, TRA); } catch (e) { console.error(e); } }, 60); if (B) setTimeout(function () { try { LQSOTU(hoi); } catch (e) { console.error(e); } }, 60); } if (m[1] === 'hello' && k && k.saved) { if (k.saved.go && k.saved.go.b) G = k.saved.go; setTimeout(function () { try { veXu(k.saved); } catch (e) { } }, 400); } return new Response(JSON.stringify(Object.assign({ ok: true }, k)), { headers: { 'Content-Type': 'application/json' } }); }); };
     if (!B) return;
     var la = function (u) { return /script\.google(usercontent)?\.com\//.test(String(u && u.url || u)); };
     var doi = function (b) {
@@ -135,7 +189,7 @@
   }.toString() + ')();';
   // sửa kiểu dáng cho mọi bài đã nạp, không cần nạp lại
   const VA = '.sg button[aria-pressed=true],.sg.v button[aria-pressed=true]{background:var(--k)!important;color:#fff!important;border-color:var(--k)!important}#lqxu{position:relative;display:inline-flex;align-items:center;gap:.3em;font-weight:800;font-variant-numeric:tabular-nums}#lqxu svg{width:1.7em;height:1.7em;display:block}#lqxu u{position:absolute;left:50%;top:100%;text-decoration:none;color:#8A5A00;background:#FEF3D9;border-radius:99px;padding:.05em .6em;opacity:0;pointer-events:none}#lqxu.co u{animation:lqxu 1.6s ease-out}@keyframes lqxu{0%{opacity:0;transform:translate(-50%,-.6em)}20%,70%{opacity:1;transform:translate(-50%,.2em)}100%{opacity:0;transform:translate(-50%,.7em)}}@media (prefers-reduced-motion:reduce){#lqxu.co u{animation:none}}.lqgo{margin-left:auto;font-size:.85em;color:var(--m,#56607C)}';
-  const BANVA = 'v5'; // tăng số này khi đổi mã chèn, để máy học sinh bỏ bản đã nhớ
+  const BANVA = 'v6'; // tăng số này khi đổi mã chèn, để máy học sinh bỏ bản đã nhớ
   const chen = t => { const s = '<style>' + VA + '</style><script>' + CHEN + '<\/script>', m = /<head(\s[^>]*)?>/i.exec(t); if (m) return t.slice(0, m.index + m[0].length) + s + t.slice(m.index + m[0].length); const d = /<!doctype[^>]*>/i.exec(t); return d ? t.slice(0, d.index + d[0].length) + s + t.slice(d.index + d[0].length) : s + t; };
 
   /* ---- nén, giải nén ---- */
@@ -258,10 +312,41 @@
     return { sach: di(d, ''), am };
   }
 
+  /* ---- nhật ký rời bài: ghi mọi kiểu rời bài, giữ trong máy và trong bản làm dở, gửi kèm khi nộp ----
+   * mỗi lần: [kiểu, lúc rời (giây), vắng bao lâu (giây, -1 là chưa quay lại), số chữ bài viết lúc rời]
+   * tab: chuyển tab, thu nhỏ, tắt màn hình; full: thoát toàn màn hình; win: bấm sang cửa sổ khác; exit: Save and exit; close: đóng, tải lại trang, tắt máy.
+   * Chỉ ghi lại cho thầy xem, không thay luật thoát 3 lần. */
+  function nhatKy(khoa, saved, soChu) {
+    const K = 'lqd-ra:' + khoa, gy = () => Math.round(Date.now() / 1000), doc = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } }, hopLe = a => (Array.isArray(a) ? a : []).filter(x => Array.isArray(x) && x.length > 2);
+    const may = doc(), gop = new Map(); [...hopLe(saved), ...hopLe(may.ds)].forEach(x => { const k = x[1], c = gop.get(k); if (!c || x[2] > c[2]) gop.set(k, x.slice()); });
+    let ds = [...gop.values()].sort((a, b) => a[1] - b[1]), vang = 0, tat = false, mat = 0, sach = 0, daNop = false;
+    const ghi = () => { try { localStorage.setItem(K, JSON.stringify({ ds, t: tat || daNop ? 0 : gy() })); } catch (e) { } }, mo = k => ds.findLast(x => x[0] === k && x[2] < 0), them = (k, luc) => { ds.push([k, luc || gy(), -1, soChu()]); if (ds.length > 150) ds.shift(); ghi(); }, dong = k => { const x = mo(k); if (x) { x[2] = Math.max(0, gy() - x[1]); ghi(); } return x; };
+    // mở lại bài: lần rời trước còn để ngỏ thì tính giờ vắng; máy tắt ngang thì lấy lúc còn chạy cuối cùng
+    { const c = ds[ds.length - 1], ngo = c && c[2] < 0 && /^(exit|close|tab)$/.test(c[0]); if (ngo) { if (c[0] === 'tab') c[0] = 'close'; } else if (may.t && gy() - may.t < 90 * 86400) ds.push(['close', may.t, -1, soChu()]); ds.forEach(x => { if (x[2] < 0) { x[2] = Math.max(0, gy() - x[1]); if (/^(exit|close)$/.test(x[0])) vang = x[2]; } }); ghi(); }
+    const an = () => { if (document.hidden) { dong('win'); const f = mo('full'); if (mo('close')) return; if (f && gy() - f[1] < 3) { f[0] = 'tab'; ghi(); } else them('tab'); } else dong('tab'); };
+    const toan = () => { if (document.fullscreenElement || document.webkitFullscreenElement) { dong('full'); sach = 1; } else if (sach) { sach = 0; const c = ds[ds.length - 1]; if (!(c && gy() - c[1] < 3)) them('full'); } };
+    const roi = () => { const t = mo('tab'); if (t) { if (!daNop) t[0] = 'close'; ghi(); } else if (!mo('close') && !daNop) them('close'); }, lai = e => { if (e.persisted) dong('close'); };
+    document.addEventListener('visibilitychange', an); document.addEventListener('fullscreenchange', toan); document.addEventListener('webkitfullscreenchange', toan); addEventListener('pagehide', roi); addEventListener('pageshow', lai);
+    const nhip = setInterval(() => { if (document.hidden) return; if (document.hasFocus()) { mat = 0; dong('win'); } else if (!mat) mat = gy(); else if (gy() - mat >= 3 && !mo('win')) them('win', mat); if (gy() % 5 === 0) ghi(); }, 1000);
+    return {
+      vang, ds: () => ds.slice(-120), so: () => ds.length, moi: () => { ds = []; sach = 0; daNop = true; ghi(); } /* vừa nộp xong: thoát ra là bình thường, không ghi */,
+      het(ai) { // ai: em tự bấm thoát; web tự đóng thì không ghi
+        if (tat) return; const f = mo('full'); if (f && gy() - f[1] < 8) ds.splice(ds.indexOf(f), 1); ['full', 'win', 'tab'].forEach(dong); clearInterval(nhip); document.removeEventListener('visibilitychange', an); document.removeEventListener('fullscreenchange', toan); document.removeEventListener('webkitfullscreenchange', toan); removeEventListener('pagehide', roi); removeEventListener('pageshow', lai); tat = true; if (ai && !daNop) them('exit'); else ghi();
+      }
+    };
+  }
+
   /* ---- một phiên làm bài ---- */
   function Phien(o) { // o: {khung, che:'lam'|'thu'|'xem', hs:{ma,ten}, luu, giay, roi, luuDo(x), nop(x)->Promise, bao(chu,kieu)}
     const S = { luu: o.luu || '', d: { 'cmi.core.lesson_status': o.luu ? 'incomplete' : 'not attempted' }, tt: '', diemMoi: false, xongMoi: false, raw: null, max: 100, min: 0, tuongTac: {}, goi: null, am: [], bay: new Set(), scorm: false, cho: false, giay: o.giay || 0, roi: o.roi || 0, ban: false, het: false };
-    let hen = 0, loi = '0';
+    let hen = 0, loi = '0', nk = null;
+    // bản làm dở của khung bài web này là JSON: nhật ký rời bài đi kèm trong trường ra, bài không thấy trường này
+    const laWeb = () => { try { const s = JSON.parse(S.luu); return s && typeof s === 'object' && !Array.isArray(s) ? s : null; } catch (e) { return null; } };
+    if (o.che === 'lam' && o.khoaRa) {
+      const c = laWeb(), cu = c && c.ra; if (cu) { delete c.ra; S.luu = JSON.stringify(c); }
+      nk = nhatKy(o.khoaRa, cu, () => { const s = laWeb(); return s && s.essay ? String(s.essay).trim().split(/\s+/).filter(Boolean).length : 0; }); S.web = !!cu; if (nk.vang > 5 && !o.lan && o.veLai) o.veLai(nk.vang);
+    }
+    const luuKem = () => { const s = nk && S.web && nk.so() ? laWeb() : null; if (!s) return S.luu; s.ra = nk.ds(); const t = JSON.stringify(s); return t.length > 47000 ? S.luu : t; };
     const doc12 = k => ({ 'cmi.core.student_id': o.hs.ma, 'cmi.core.student_name': o.hs.ten, 'cmi.core.lesson_mode': o.che === 'xem' ? 'review' : 'normal', 'cmi.core.credit': 'credit', 'cmi.core.entry': S.luu ? 'resume' : 'ab-initio', 'cmi.suspend_data': S.luu, 'cmi.launch_data': '', 'cmi.core.total_time': '0000:00:00.00', 'cmi.core.score.raw': S.raw === null ? '' : String(S.raw), 'cmi.core.score.max': String(S.max), 'cmi.core.score.min': String(S.min), 'cmi.interactions._count': String(Object.keys(S.tuongTac).length) })[k] ?? S.d[k] ?? '';
     const ghi = (k, v) => {
       v = String(v); S.scorm = true; let m;
@@ -287,11 +372,12 @@
     const tin = async e => { if (e.source !== o.khung.contentWindow || !e.data || !e.data.lqd) return; const r = { lqdXong: e.data.lqd }; try { r.kq = await window.LQDBridge.lms(e.data.v, e.data.d); } catch (x) { r.loi = x.message; } e.source && e.source.postMessage(r, '*'); }; addEventListener('message', tin);
     // các lệnh riêng của bài làm cho web này: https://lms.local/<lệnh>
     window.LQDBridge.lms = async (v, d) => {
-      if (v === 'hello') { let c = null; try { c = JSON.parse(S.luu); } catch (e) { } return { name: o.hs.ten, cls: o.hs.nhom || '', phut: o.phut || 0, beat: !!o.lop, saved: c, mode: { lam: 'do', thu: 'preview', hoc: 'preview', xem: 'review' }[o.che], sent: o.lan || 0 }; }
+      if (v === 'hello') { S.web = true; let c = null; try { c = JSON.parse(S.luu); } catch (e) { } return { name: o.hs.ten, cls: o.hs.nhom || '', phut: o.phut || 0, beat: !!o.lop, saved: c, tra: !!o.tra, mode: { lam: 'do', thu: 'preview', hoc: 'preview', xem: 'review' }[o.che], sent: o.lan || 0 }; }
       if (v === 'save') { S.luu = JSON.stringify(d); S.ban = true; if (o.lop && o.che === 'lam' && window.LQDFB && !S.hl) S.hl = setTimeout(() => { S.hl = 0; if (!S.het) luu(); }, 1500); if (o.doan && o.che === 'lam' && d.ans) o.doan(d.ans); return {}; }
-      if (v === 'beat') { if (o.che !== 'lam') return {}; S.ban = false; return await o.luuDo({ luu: S.luu, giay: S.giay, roi: S.roi, tienDo: S.tienDo }) || {}; }
+      if (v === 'beat') { if (o.che !== 'lam') return {}; S.ban = false; return await o.luuDo({ luu: luuKem(), giay: S.giay, roi: S.roi, tienDo: S.tienDo }) || {}; }
       if (v === 'leave') { setTimeout(() => o.thoat && o.thoat(), 50); return {}; }
       if (v === 'check') { const k = await o.cham(d.ans); return { right: k.kq, where: k.cho, score: k.dung, total: k.tong, band: k.band, key: k.da, wait: k.cho_ }; }
+      if (v === 'tra') { if (!o.tra) throw Error('The dictionary is off for this task.'); return o.tra(d); }
       if (v === 'tu') return o.tu ? o.tu(d) : {};
       if (v === 'model') return { model: (await o.mau()).mau };
       if (o.che === 'xem') throw Error('Read only'); if (o.che === 'thu' || o.che === 'hoc') return { preview: true };
@@ -303,20 +389,20 @@
       const dg = timDiem(S.goi); let pt = '', diem = '';
       if (S.raw !== null && !isNaN(S.raw) && S.max > S.min) pt = (S.raw - S.min) / (S.max - S.min) * 100; else if (S.scaled !== undefined) pt = S.scaled * 100; else if (dg && dg.t) pt = dg.s / dg.t * 100;
       if (S.goi && S.goi.label) diem = S.goi.label; else if (dg) diem = dg.t ? dg.s + '/' + dg.t : dg.s + ' correct'; else if (S.raw !== null && S.max !== 100) diem = S.raw + '/' + S.max;
-      const tt = Object.values(S.tuongTac);
-      return { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12), phanTram: pt, diem, giay: S.giay, roi: S.roi, luu: S.luu, luc: new Date().toISOString(), am: S.am, chiTiet: S.goi || (tt.length ? { cauHoi: tt } : null) || S.oNhap || S.phu || null };
+      const tt = Object.values(S.tuongTac), ra = nk ? nk.ds() : []; let ct = S.goi || (tt.length ? { cauHoi: tt } : null) || S.oNhap || S.phu || null; if (ra.length) ct = Object.assign({}, ct, { ra });
+      return { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12), phanTram: pt, diem, giay: S.giay, roi: Math.max(S.roi, ra.length), luu: S.luu, luc: new Date().toISOString(), am: S.am, chiTiet: ct };
     }
-    async function gui(nem) { const g = goiNop(); S.vuaNop = Date.now(); S.am = []; try { const r = await o.nop(g, nem); o.bao(r && r.cho ? 'You’re offline. Your work is saved on this computer and will be sent when you’re back online.' : 'Received by Thầy Độ at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + (r && r.xu ? '. You earned ' + r.xu + (r.xu === 1 ? ' coin' : ' coins') : ''), r && r.cho ? 'loi' : 'duoc'); return r; } catch (e) { o.bao(e.message, 'loi'); if (nem) throw e; } }
+    async function gui(nem) { const g = goiNop(); S.vuaNop = Date.now(); S.am = []; try { const r = await o.nop(g, nem); if (nk) nk.moi(); o.bao(r && r.cho ? 'You’re offline. Your work is saved on this computer and will be sent when you’re back online.' : 'Received by Thầy Độ at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + (r && r.xu ? '. You earned ' + r.xu + (r.xu === 1 ? ' coin' : ' coins') : ''), r && r.cho ? 'loi' : 'duoc'); return r; } catch (e) { o.bao(e.message, 'loi'); if (nem) throw e; } }
     const dem = setInterval(() => { if (!document.hidden && o.che === 'lam') { S.giay++; if (S.giay % 20 === 0 && S.ban) luu(); } }, 1000);
     const an = () => { if (document.hidden && o.che === 'lam') { S.roi++; S.ban = true; luu(); if (o.giu && !o.lan && o.canh) o.canh(S.roi); } }; document.addEventListener('visibilitychange', an);
-    function luu() { if (o.che !== 'lam') return; S.ban = false; o.luuDo({ luu: S.luu, giay: S.giay, roi: S.roi, tienDo: S.tienDo }); }
+    function luu() { if (o.che !== 'lam') return; S.ban = false; o.luuDo({ luu: luuKem(), giay: S.giay, roi: S.roi, tienDo: S.tienDo }); }
     return {
       async thuBai() { clearTimeout(hen); S.cho = false; S.goi = Object.assign({ collected: 1 }, S.goi || S.oNhap || S.phu || {}); S.am = []; o.lan = 1; await gui(false); },
       async nopTay() { // bài không có nút nộp: chép mọi ô trả lời
         const r = {}; try { const dc = o.khung.contentDocument; let i = 0; dc.querySelectorAll('input,textarea,select').forEach(e => { if (/^(button|submit|hidden|file|password|range)$/.test(e.type)) return; i++; const nh = (e.getAttribute('aria-label') || (e.labels && e.labels[0] && e.labels[0].textContent) || e.name || e.id || 'Box ' + i).trim().replace(/\s+/g, ' ').slice(0, 80); if (e.type === 'radio') { if (e.checked) r[e.name || nh] = ((e.labels && e.labels[0] && e.labels[0].textContent) || e.value).trim().slice(0, 200); } else if (e.type === 'checkbox') { if (e.checked) r[nh] = 'ticked'; } else if (e.value) r[r[nh] !== undefined ? nh + ' (' + i + ')' : nh] = e.value; }); } catch (e) { }
         S.oNhap = Object.keys(r).length ? { traLoi: r } : null; await gui(false);
       },
-      async dong() { if (S.het) return; const k = o.khung; if (o.che === 'lam') { try { k.contentWindow.dispatchEvent(new Event('pagehide')); } catch (e) { } } if (S.cho) await xa(); S.het = true; clearInterval(dem); removeEventListener('message', tin); document.removeEventListener('visibilitychange', an); luu(); k.remove(); delete window.API; delete window.API_1484_11; delete window.LQDBridge; },
+      async dong(ai) { if (S.het) return; if (nk) nk.het(ai); const k = o.khung; if (o.che === 'lam') { try { k.contentWindow.dispatchEvent(new Event('pagehide')); } catch (e) { } } if (S.cho) await xa(); S.het = true; clearInterval(dem); removeEventListener('message', tin); document.removeEventListener('visibilitychange', an); luu(); k.remove(); delete window.API; delete window.API_1484_11; delete window.LQDBridge; },
       S
     };
   }
