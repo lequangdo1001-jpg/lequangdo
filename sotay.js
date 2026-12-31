@@ -110,7 +110,7 @@ ${lichHoc()}
       });
     }; vong();
   }
-  function xong(ds, sai, ms) {
+  function xong(ds, sai, ms) { setTimeout(() => dongBo().then(() => cc.onXong && cc.onXong()).catch(() => { }), 300);
     dungOn(); dongBo().catch(() => { }); const hoc = ds.filter(t => sai.has(t.id)), k = ds.length - hoc.length; let ky = ''; if (DAT.gio && DAT.kieu === 'ghep') { const kh = 'ky' + ds.length, cu = +DAT[kh] || 0; ky = !cu ? '' : ms < cu ? ' That is your fastest time for ' + ds.length + ' words.' : ' Your fastest is ' + phut(cu) + '.'; if (!cu || ms < cu) { DAT[kh] = ms; giuDat(); } }
     khungOn(`<div class="kqo"><h1>${k === ds.length ? 'You knew every word' : `You knew ${k} of ${ds.length} words`}</h1>${DAT.gio ? `<p>Time: ${phut(ms)}.${ky}</p>` : ''}${hoc.length ? `<h2>Learn these again</h2><ul class="lai">${hoc.map(t => `<li><b>${esc(t.w)}</b> <span${t.vi ? ' lang="vi"' : ''}>${esc(nghia(t))}</span></li>`).join('')}</ul>` : ''}<div class="hang" style="margin-top:1.8rem">${hoc.length ? '<button class="nut" id="lai1">Practise these again</button>' : ''}<button class="nut ${hoc.length ? 'nhe' : ''}" id="ve1">Back to my notebook</button></div></div>`); if (hoc.length) $('#lai1').onclick = () => batDau(tron(hoc.map(t => S.tu.find(x => x.id === t.id)).filter(Boolean))); $('#ve1').onclick = thoatOn; $('.kqo button').focus();
   }
