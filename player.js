@@ -336,17 +336,63 @@
     };
   }
 
+  /* ---- nhịp làm bài: trong lúc bài mở trên màn hình, em có thao tác không và trả lời từng câu lúc nào ----
+   * Chỉ ghi trong khung bài, không ghi em gõ chữ gì hay chuột ở đâu. Mốc giờ là số giây bài mở trên màn hình, tính từ đầu lượt làm này.
+   * s: mỗi 30 giây một ký tự (cơ số 36) = số giây có thao tác; a: như vậy, số giây audio đang phát hoặc đang ghi âm
+   * im: các lúc không thao tác gì từ 2 phút, cũng không nghe, không ghi âm: [bắt đầu, dài]
+   * c: từng câu: [câu, trả lời lần đầu, sửa lần cuối trước khi bấm kiểm tra, số lần sửa, audio đã nghe tới giây nào, đã nghe bao nhiêu giây, đã mở tới bao nhiêu % bài đọc]
+   * q: lúc mở phần câu hỏi; k: các lần bấm kiểm tra [lúc, số câu đúng, tổng]; d: độ dài audio; n: ghi âm [lúc, dài, số giây im lặng, số lần ngập ngừng] */
+  function nhipLam(khoa, saved, ans0) {
+    const K = 'lqd-nl:' + khoa, doc = () => { try { return JSON.parse(localStorage.getItem(K)); } catch (e) { return null; } }, moi = () => ({ v: 1, t: 0, s: '', a: '', im: [], c: {}, q: -1, k: [], d: 0, n: [], b: 0 }), dung = x => x && x.v === 1 && typeof x.s === 'string' && x.c && Array.isArray(x.im);
+    const may = doc(); let D = dung(may) && !(dung(saved) && saved.t > may.t) ? may : dung(saved) ? saved : moi(), cu = Object.assign({}, ans0), co = false, lang = 0, ss = 0, aa = 0, cx = -1, cy = -1, ps = 0, ghiAm = 0, het = false; const daMoc = new WeakSet(), phat = new Set(), nghe = new Set((D.g || []).flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i))), goBo = [];
+    const so36 = n => Math.min(35, n).toString(36), cat = () => { D.g = []; [...nghe].sort((a, b) => a - b).forEach(x => { const g = D.g[D.g.length - 1]; if (g && x - g[1] <= 1) g[1] = x; else D.g.push([x, x]); }); D.g = D.g.slice(0, 60); try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) { } };
+    const dong = () => { co = true; };
+    function moc(w) { // gắn vào cửa sổ của bài, kể cả khung con
+      let d; try { d = w.document; if (!d || !d.body) return; } catch (e) { D.b = 1; return; }
+      if (!daMoc.has(d)) {
+        daMoc.add(d); const o = { capture: true, passive: true }, nghe1 = (k, f) => { d.addEventListener(k, f, o); goBo.push(() => d.removeEventListener(k, f, o)); };
+        ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll', 'input'].forEach(k => nghe1(k, e => { if (e.isTrusted !== false) dong(); })); nghe1('pointermove', e => { if (Math.abs(e.screenX - cx) + Math.abs(e.screenY - cy) > 3) { cx = e.screenX; cy = e.screenY; dong(); } });
+        try { // audio của bài không nằm trong trang nên phải chặn ở hàm play; ghi âm cũng vậy
+          const M = w.HTMLMediaElement && w.HTMLMediaElement.prototype; if (M && !M.__lqnl) { const g = M.play; M.__lqnl = 1; M.play = function () { if (!/^blob:/.test(this.src) && !(this.muted || this.volume === 0)) phat.add(this); return g.apply(this, arguments); }; }
+          const R = w.MediaRecorder && w.MediaRecorder.prototype; if (R && !R.__lqnl) { const g = R.start; R.__lqnl = 1; R.start = function () { try { thuAm(this, w); } catch (e) { } return g.apply(this, arguments); }; }
+        } catch (e) { }
+      }
+      for (let i = 0; i < w.frames.length; i++) moc(w.frames[i]);
+    }
+    function thuAm(r, w) { // độ dài, im lặng, số lần ngừng từ 0,7 giây giữa chừng; không giữ âm thanh
+      const AC = w.AudioContext, t0 = D.t, bd = Date.now(); let ac = null, an = null, im = 0, ng = 0, run = 0, noi = 0, san = 1; if (AC) { ac = new AC(); an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(r.stream).connect(an); } const b = an && new Float32Array(an.fftSize); ghiAm++;
+      const h = setInterval(() => { if (!an) return; an.getFloatTimeDomainData(b); let x = 0; for (const y of b) x += y * y; x = Math.sqrt(x / b.length); san = Math.min(san * 1.01, Math.max(x, .0015)); if (x < Math.max(san * 2.5, .008)) { im++; run++; if (run === 7 && noi) ng++; } else { run = 0; noi = 1; } }, 100);
+      r.addEventListener('stop', () => { clearInterval(h); ghiAm = Math.max(0, ghiAm - 1); if (ac) ac.close().catch(() => { }); D.n.push([t0, Math.round((Date.now() - bd) / 1000), an ? Math.round(im / 10) : -1, an ? ng : -1]); D.n = D.n.slice(-30); cat(); }, { once: true });
+    }
+    const dongIm = () => { if (lang >= 120) { D.im.push([D.t - lang, lang]); D.im = D.im.slice(-60); } lang = 0; };
+    return {
+      nhip(w) { // gọi mỗi giây khi bài đang hiện
+        if (het) return; if (w) moc(w); D.t++; let am = ghiAm > 0; phat.forEach(a => { if (a.ended) return; if (!a.paused) { if (a.duration > 30) { am = true; D.d = Math.round(a.duration); nghe.add(Math.floor(a.currentTime)); } else am = true; } });
+        try { const d = w.document; if (D.q < 0 && d.querySelector('[data-q],[data-g]')) D.q = D.t; const p = d.querySelector('.ps'); if (p && p.scrollHeight) { const r = p.getBoundingClientRect(); ps = Math.max(ps, Math.min(100, Math.round((Math.min(w.innerHeight, r.bottom) - r.top + p.scrollTop) / p.scrollHeight * 100))); } } catch (e) { }
+        if (co) { dongIm(); ss++; } else if (am) dongIm(); else lang++; if (am) aa++; co = false;
+        if (D.t % 30 === 0) { if (D.s.length < 720) { D.s += so36(ss); D.a += so36(aa); } ss = aa = 0; } if (D.t % 5 === 0) cat();
+      },
+      tl(ans) { // bài vừa lưu câu trả lời: xem câu nào mới
+        if (!ans || typeof ans !== 'object') return; const ktra = D.k.length; Object.keys(ans).slice(0, 150).forEach(n => { const v = String(ans[n] || '').trim(); if (v === String(cu[n] || '').trim()) return; const x = D.c[n]; if (!x) { if (v) D.c[n] = [D.t, D.t, 0, nghe.size ? Math.max(...nghe) : -1, nghe.size, ps]; } else if (!ktra) { if (D.t - x[1] > 8) x[2]++; x[1] = D.t; } }); cu = Object.assign({}, ans);
+      },
+      kt(k) { if (k && k.tong && D.k.length < 30) { D.k.push([D.t, k.dung, k.tong]); cat(); } },
+      goi() { const o = Object.assign({}, D); o.s += so36(ss); o.a += so36(aa); o.im = lang >= 120 ? D.im.concat([[D.t - lang, lang]]) : D.im; o.c = Object.entries(D.c).map(([n, x]) => [n, ...x]); delete o.g; return o; },
+      luu: () => D, moi() { D = moi(); nghe.clear(); ss = aa = lang = ps = 0; cat(); }, het() { het = true; dongIm(); cat(); goBo.forEach(f => { try { f(); } catch (e) { } }); }
+    };
+  }
+
   /* ---- một phiên làm bài ---- */
   function Phien(o) { // o: {khung, che:'lam'|'thu'|'xem', hs:{ma,ten}, luu, giay, roi, luuDo(x), nop(x)->Promise, bao(chu,kieu)}
     const S = { luu: o.luu || '', d: { 'cmi.core.lesson_status': o.luu ? 'incomplete' : 'not attempted' }, tt: '', diemMoi: false, xongMoi: false, raw: null, max: 100, min: 0, tuongTac: {}, goi: null, am: [], bay: new Set(), scorm: false, cho: false, giay: o.giay || 0, roi: o.roi || 0, ban: false, het: false };
-    let hen = 0, loi = '0', nk = null;
+    let hen = 0, loi = '0', nk = null, nl = null;
     // bản làm dở của khung bài web này là JSON: nhật ký rời bài đi kèm trong trường ra, bài không thấy trường này
     const laWeb = () => { try { const s = JSON.parse(S.luu); return s && typeof s === 'object' && !Array.isArray(s) ? s : null; } catch (e) { return null; } };
     if (o.che === 'lam' && o.khoaRa) {
-      const c = laWeb(), cu = c && c.ra; if (cu) { delete c.ra; S.luu = JSON.stringify(c); }
-      nk = nhatKy(o.khoaRa, cu, () => { const s = laWeb(); return s && s.essay ? String(s.essay).trim().split(/\s+/).filter(Boolean).length : 0; }); S.web = !!cu; if (nk.vang > 5 && !o.lan && o.veLai) o.veLai(nk.vang);
+      const c = laWeb(), cu = c && c.ra, cn = c && c.nl; if (cu || cn) { delete c.ra; delete c.nl; S.luu = JSON.stringify(c); }
+      { const w = laWeb(); nl = nhipLam(o.khoaRa, cn, w && w.ans); }
+      nk = nhatKy(o.khoaRa, cu, () => { const s = laWeb(); return s && s.essay ? String(s.essay).trim().split(/\s+/).filter(Boolean).length : 0; }); S.web = !!(cu || cn); if (nk.vang > 5 && !o.lan && o.veLai) o.veLai(nk.vang);
     }
-    const luuKem = () => { const s = nk && S.web && nk.so() ? laWeb() : null; if (!s) return S.luu; s.ra = nk.ds(); const t = JSON.stringify(s); return t.length > 47000 ? S.luu : t; };
+    const luuKem = () => { const s = nk && S.web ? laWeb() : null; if (!s) return S.luu; if (nk.so()) s.ra = nk.ds(); const t = JSON.stringify(s); s.nl = nl.luu(); const u = JSON.stringify(s); return u.length <= 47000 ? u : t.length > 47000 ? S.luu : t; };
     const doc12 = k => ({ 'cmi.core.student_id': o.hs.ma, 'cmi.core.student_name': o.hs.ten, 'cmi.core.lesson_mode': o.che === 'xem' ? 'review' : 'normal', 'cmi.core.credit': 'credit', 'cmi.core.entry': S.luu ? 'resume' : 'ab-initio', 'cmi.suspend_data': S.luu, 'cmi.launch_data': '', 'cmi.core.total_time': '0000:00:00.00', 'cmi.core.score.raw': S.raw === null ? '' : String(S.raw), 'cmi.core.score.max': String(S.max), 'cmi.core.score.min': String(S.min), 'cmi.interactions._count': String(Object.keys(S.tuongTac).length) })[k] ?? S.d[k] ?? '';
     const ghi = (k, v) => {
       v = String(v); S.scorm = true; let m;
@@ -373,10 +419,10 @@
     // các lệnh riêng của bài làm cho web này: https://lms.local/<lệnh>
     window.LQDBridge.lms = async (v, d) => {
       if (v === 'hello') { S.web = true; let c = null; try { c = JSON.parse(S.luu); } catch (e) { } return { name: o.hs.ten, cls: o.hs.nhom || '', phut: o.phut || 0, beat: !!o.lop, saved: c, tra: !!o.tra, mode: { lam: 'do', thu: 'preview', hoc: 'preview', xem: 'review' }[o.che], sent: o.lan || 0 }; }
-      if (v === 'save') { S.luu = JSON.stringify(d); S.ban = true; if (o.lop && o.che === 'lam' && window.LQDFB && !S.hl) S.hl = setTimeout(() => { S.hl = 0; if (!S.het) luu(); }, 1500); if (o.doan && o.che === 'lam' && d.ans) o.doan(d.ans); return {}; }
+      if (v === 'save') { S.luu = JSON.stringify(d); S.ban = true; if (nl) nl.tl(d.ans); if (o.lop && o.che === 'lam' && window.LQDFB && !S.hl) S.hl = setTimeout(() => { S.hl = 0; if (!S.het) luu(); }, 1500); if (o.doan && o.che === 'lam' && d.ans) o.doan(d.ans); return {}; }
       if (v === 'beat') { if (o.che !== 'lam') return {}; S.ban = false; return await o.luuDo({ luu: luuKem(), giay: S.giay, roi: S.roi, tienDo: S.tienDo }) || {}; }
       if (v === 'leave') { setTimeout(() => o.thoat && o.thoat(), 50); return {}; }
-      if (v === 'check') { const k = await o.cham(d.ans); return { right: k.kq, where: k.cho, score: k.dung, total: k.tong, band: k.band, key: k.da, wait: k.cho_ }; }
+      if (v === 'check') { if (nl) nl.tl(d.ans); const k = await o.cham(d.ans); if (nl) nl.kt(k); return { right: k.kq, where: k.cho, score: k.dung, total: k.tong, band: k.band, key: k.da, wait: k.cho_ }; }
       if (v === 'tra') { if (!o.tra) throw Error('The dictionary is off for this task.'); return o.tra(d); }
       if (v === 'tu') return o.tu ? o.tu(d) : {};
       if (v === 'model') return { model: (await o.mau()).mau };
@@ -389,11 +435,11 @@
       const dg = timDiem(S.goi); let pt = '', diem = '';
       if (S.raw !== null && !isNaN(S.raw) && S.max > S.min) pt = (S.raw - S.min) / (S.max - S.min) * 100; else if (S.scaled !== undefined) pt = S.scaled * 100; else if (dg && dg.t) pt = dg.s / dg.t * 100;
       if (S.goi && S.goi.label) diem = S.goi.label; else if (dg) diem = dg.t ? dg.s + '/' + dg.t : dg.s + ' correct'; else if (S.raw !== null && S.max !== 100) diem = S.raw + '/' + S.max;
-      const tt = Object.values(S.tuongTac), ra = nk ? nk.ds() : []; let ct = S.goi || (tt.length ? { cauHoi: tt } : null) || S.oNhap || S.phu || null; if (ra.length) ct = Object.assign({}, ct, { ra });
+      const tt = Object.values(S.tuongTac), ra = nk ? nk.ds() : []; let ct = S.goi || (tt.length ? { cauHoi: tt } : null) || S.oNhap || S.phu || null; if (ra.length) ct = Object.assign({}, ct, { ra }); if (nl) ct = Object.assign({}, ct, { nl: nl.goi() });
       return { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12), phanTram: pt, diem, giay: S.giay, roi: Math.max(S.roi, ra.length), luu: S.luu, luc: new Date().toISOString(), am: S.am, chiTiet: ct };
     }
-    async function gui(nem) { const g = goiNop(); S.vuaNop = Date.now(); S.am = []; try { const r = await o.nop(g, nem); if (nk) nk.moi(); o.bao(r && r.cho ? 'You’re offline. Your work is saved on this computer and will be sent when you’re back online.' : 'Received by Thầy Độ at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + (r && r.xu ? '. You earned ' + r.xu + (r.xu === 1 ? ' coin' : ' coins') : ''), r && r.cho ? 'loi' : 'duoc'); return r; } catch (e) { o.bao(e.message, 'loi'); if (nem) throw e; } }
-    const dem = setInterval(() => { if (!document.hidden && o.che === 'lam') { S.giay++; if (S.giay % 20 === 0 && S.ban) luu(); } }, 1000);
+    async function gui(nem) { const g = goiNop(); S.vuaNop = Date.now(); S.am = []; try { const r = await o.nop(g, nem); if (nk) nk.moi(); if (nl) nl.moi(); o.bao(r && r.cho ? 'You’re offline. Your work is saved on this computer and will be sent when you’re back online.' : 'Received by Thầy Độ at ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + (r && r.xu ? '. You earned ' + r.xu + (r.xu === 1 ? ' coin' : ' coins') : ''), r && r.cho ? 'loi' : 'duoc'); return r; } catch (e) { o.bao(e.message, 'loi'); if (nem) throw e; } }
+    const dem = setInterval(() => { if (!document.hidden && o.che === 'lam') { S.giay++; if (nl) try { nl.nhip(o.khung.contentWindow); } catch (e) { } if (S.giay % 20 === 0 && S.ban) luu(); } }, 1000);
     const an = () => { if (document.hidden && o.che === 'lam') { S.roi++; S.ban = true; luu(); if (o.giu && !o.lan && o.canh) o.canh(S.roi); } }; document.addEventListener('visibilitychange', an);
     function luu() { if (o.che !== 'lam') return; S.ban = false; o.luuDo({ luu: luuKem(), giay: S.giay, roi: S.roi, tienDo: S.tienDo }); }
     return {
@@ -402,7 +448,7 @@
         const r = {}; try { const dc = o.khung.contentDocument; let i = 0; dc.querySelectorAll('input,textarea,select').forEach(e => { if (/^(button|submit|hidden|file|password|range)$/.test(e.type)) return; i++; const nh = (e.getAttribute('aria-label') || (e.labels && e.labels[0] && e.labels[0].textContent) || e.name || e.id || 'Box ' + i).trim().replace(/\s+/g, ' ').slice(0, 80); if (e.type === 'radio') { if (e.checked) r[e.name || nh] = ((e.labels && e.labels[0] && e.labels[0].textContent) || e.value).trim().slice(0, 200); } else if (e.type === 'checkbox') { if (e.checked) r[nh] = 'ticked'; } else if (e.value) r[r[nh] !== undefined ? nh + ' (' + i + ')' : nh] = e.value; }); } catch (e) { }
         S.oNhap = Object.keys(r).length ? { traLoi: r } : null; await gui(false);
       },
-      async dong(ai) { if (S.het) return; if (nk) nk.het(ai); const k = o.khung; if (o.che === 'lam') { try { k.contentWindow.dispatchEvent(new Event('pagehide')); } catch (e) { } } if (S.cho) await xa(); S.het = true; clearInterval(dem); removeEventListener('message', tin); document.removeEventListener('visibilitychange', an); luu(); k.remove(); delete window.API; delete window.API_1484_11; delete window.LQDBridge; },
+      async dong(ai) { if (S.het) return; if (nk) nk.het(ai); if (nl) nl.het(); const k = o.khung; if (o.che === 'lam') { try { k.contentWindow.dispatchEvent(new Event('pagehide')); } catch (e) { } } if (S.cho) await xa(); S.het = true; clearInterval(dem); removeEventListener('message', tin); document.removeEventListener('visibilitychange', an); luu(); k.remove(); delete window.API; delete window.API_1484_11; delete window.LQDBridge; },
       S
     };
   }
