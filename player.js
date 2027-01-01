@@ -385,8 +385,8 @@
 
   /* ---- đề đảo, mỗi em một bản ----
    * Chỉ chạy khi thầy chọn "Shuffled" lúc giao bài. Mỗi em một thứ tự riêng, mở lại vẫn y nguyên.
-   * Đảo chữ cái phương án A, B, C, D và bảng phương án của Matching; bài đọc còn đảo thứ tự câu trong từng nhóm (trắc nghiệm, True/False, Matching, câu rời có một chỗ trống).
-   * Giữ nguyên: thứ tự câu của bài nghe (theo audio), đoạn tóm tắt, ghi chú, bảng có chỗ trống, SAT, HSG.
+   * Đảo chữ cái phương án A, B, C, D và bảng phương án của Matching; bài đọc còn đảo thứ tự câu trong từng nhóm (trắc nghiệm, Matching, câu rời có một chỗ trống).
+   * Giữ nguyên: True/False và Yes/No/Not Given, thứ tự câu của bài nghe (theo audio), đoạn tóm tắt, ghi chú, bảng có chỗ trống, SAT, HSG.
    * Chỉ màn hình của em dùng số câu và chữ cái mới. Bản lưu, chấm điểm, đáp án, trang thầy đều theo đề gốc: đổi ngay ở cửa vào, cửa ra. */
   function daoDe(hat) {
     const ve = {}, cho = {}; // ve[câu đang hiện] = [câu gốc, {chữ đang hiện: chữ gốc} hoặc 0]; cho[câu gốc] = [câu đang hiện, {chữ gốc: chữ đang hiện} hoặc 0]
@@ -406,7 +406,8 @@
           it.forEach(q => { if (!Array.isArray(q.o) || q.o.length < 3 || q.o.length > 4 || q.o.some(x => DUNG.test(String(x)))) return; const p = xep(q.o.length, q.n), cu = q.o.slice(); q.o = p.map(i => cu[i]); M[q.n] = Object.fromEntries(p.map((i, j) => ['ABCD'[j], 'ABCD'[i]])); });
           const b = g.box; if (Array.isArray(b) && b.length > 2 && b.every(x => Array.isArray(x) && x.length === 2 && /^([A-Z]|[ivx]+)$/.test(x[0])) && !b.some(x => DUNG.test(String(x[1])))) { const p = xep(b.length, 'b' + gi), c = b.map(x => x[0]); g.box = p.map((i, j) => [c[j], b[i][1]]); bm = Object.fromEntries(p.map((i, j) => [c[j], c[i]])); }
           if (it.length) {
-            const ns = it.map(q => q.n), rieng = new Set(it.map(q => q.q)).size === it.length, dc = !nghe && rieng && it.length >= (it.every(q => q.o) ? 2 : 3), p = dc ? xep(it.length, 'c' + ns[0]) : ns.map((_, i) => i);
+            const tf = (g.ops || g.cols || []).length > 0 && (g.ops || g.cols).every(x => /^(true|false|yes|no|not given|t|f|y|n|ng)$/i.test(String(x).trim())); // True/False, Yes/No/Not Given: thầy dặn không đảo
+            const ns = it.map(q => q.n), rieng = new Set(it.map(q => q.q)).size === it.length, dc = !nghe && !tf && rieng && it.length >= (it.every(q => q.o) ? 2 : 3), p = dc ? xep(it.length, 'c' + ns[0]) : ns.map((_, i) => i);
             g.items = p.map((i, j) => Object.assign({}, it[i], { n: ns[j] })); p.forEach((i, j) => { const m = M[ns[i]] || (it[i].o ? null : bm); if (i !== j || m) ghi(ns[j], ns[i], m); });
           } else if (g.html) {
             const so = [...g.html.matchAll(/\{(\d+)\}/g)].map(m => +m[1]), P = g.html.match(/<p class="ln">[\s\S]*?<\/p>/g) || [], roi = !nghe && P.length > 2 && P.length === so.length && !/<h4|<table/.test(g.html) && P.every(x => /^<p class="ln">(?!\s*[-•–])/.test(x) && (x.match(/\{\d+\}/g) || []).length === 1);
