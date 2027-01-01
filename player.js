@@ -162,6 +162,7 @@
       G.t += Math.min(nghi, 120000); if (nghi > 3000) G.p++; if (d < 0) G.x -= d; else G.k += d; if (d > 20) { G.l += d; }
       var o = Math.min(239, Math.floor(G.t / 30000)); while (G.b.length <= o) G.b.push(truoc); G.b[o] = demChu(v);
     }, true);
+    try { if (B && B.daoDe) { var deBai; Object.defineProperty(window, 'TASK', { configurable: true, get: function () { return deBai; }, set: function (v) { try { B.daoDe(v); } catch (e) { } deBai = v; } }); } } catch (e) { } // đề đảo: đảo trước khi khung bài đọc đề
     /* bút highlight dùng chung: chỗ đã tô lưu kèm bài làm, trong hlx */
     var luuCuoi = null, henHL = 0, moHL = function (k) { if (!k) return; luuCuoi = k.saved || luuCuoi; LQHL(); if (!window.__lqhl) return; __lqhl.set(k.saved && k.saved.hlx, k.mode === 'review'); __lqhl.khi(function () { clearTimeout(henHL); henHL = setTimeout(function () { if (luuCuoi) hoi('save', Object.assign({}, luuCuoi, { hlx: __lqhl.get() })); }, 900); }); };
     if (B && B.khongCanh) ['fullscreenchange', 'webkitfullscreenchange', 'visibilitychange'].forEach(function (t) { addEventListener(t, function (e) { if (!(window.TASK && window.TASK.hsg)) e.stopImmediatePropagation(); }, true); }); // BTVN HSG làm bằng khung khác: bỏ luật thoát 3 lần
@@ -189,7 +190,7 @@
   }.toString() + ')();';
   // sửa kiểu dáng cho mọi bài đã nạp, không cần nạp lại
   const VA = '.sg button[aria-pressed=true],.sg.v button[aria-pressed=true]{background:var(--k)!important;color:#fff!important;border-color:var(--k)!important}#lqxu{position:relative;display:inline-flex;align-items:center;gap:.3em;font-weight:800;font-variant-numeric:tabular-nums}#lqxu svg{width:1.7em;height:1.7em;display:block}#lqxu u{position:absolute;left:50%;top:100%;text-decoration:none;color:#8A5A00;background:#FEF3D9;border-radius:99px;padding:.05em .6em;opacity:0;pointer-events:none}#lqxu.co u{animation:lqxu 1.6s ease-out}@keyframes lqxu{0%{opacity:0;transform:translate(-50%,-.6em)}20%,70%{opacity:1;transform:translate(-50%,.2em)}100%{opacity:0;transform:translate(-50%,.7em)}}@media (prefers-reduced-motion:reduce){#lqxu.co u{animation:none}}.lqgo{margin-left:auto;font-size:.85em;color:var(--m,#56607C)}';
-  const BANVA = 'v6'; // tăng số này khi đổi mã chèn, để máy học sinh bỏ bản đã nhớ
+  const BANVA = 'v7'; // tăng số này khi đổi mã chèn, để máy học sinh bỏ bản đã nhớ
   const chen = t => { const s = '<style>' + VA + '</style><script>' + CHEN + '<\/script>', m = /<head(\s[^>]*)?>/i.exec(t); if (m) return t.slice(0, m.index + m[0].length) + s + t.slice(m.index + m[0].length); const d = /<!doctype[^>]*>/i.exec(t); return d ? t.slice(0, d.index + d[0].length) + s + t.slice(d.index + d[0].length) : s + t; };
 
   /* ---- nén, giải nén ---- */
@@ -341,6 +342,7 @@
    * s: mỗi 30 giây một ký tự (cơ số 36) = số giây có thao tác; a: như vậy, số giây audio đang phát hoặc đang ghi âm
    * im: các lúc không thao tác gì từ 2 phút, cũng không nghe, không ghi âm: [bắt đầu, dài]
    * c: từng câu: [câu, trả lời lần đầu, sửa lần cuối trước khi bấm kiểm tra, số lần sửa, audio đã nghe tới giây nào, đã nghe bao nhiêu giây, đã mở tới bao nhiêu % bài đọc]
+   * p: đề đảo: [câu gốc, bảng đổi chữ cái] của từng câu đang hiện; m: câu trả lời theo số câu, chữ cái em thấy, trước lần kiểm tra đầu; h: như vậy, lúc nộp
    * q: lúc mở phần câu hỏi; k: các lần bấm kiểm tra [lúc, số câu đúng, tổng]; d: độ dài audio; n: ghi âm [lúc, dài, số giây im lặng, số lần ngập ngừng] */
   function nhipLam(khoa, saved, ans0) {
     const K = 'lqd-nl:' + khoa, doc = () => { try { return JSON.parse(localStorage.getItem(K)); } catch (e) { return null; } }, moi = () => ({ v: 1, t: 0, s: '', a: '', im: [], c: {}, q: -1, k: [], d: 0, n: [], b: 0 }), dung = x => x && x.v === 1 && typeof x.s === 'string' && x.c && Array.isArray(x.im);
@@ -372,8 +374,8 @@
         if (co) { dongIm(); ss++; } else if (am) dongIm(); else lang++; if (am) aa++; co = false;
         if (D.t % 30 === 0) { if (D.s.length < 720) { D.s += so36(ss); D.a += so36(aa); } ss = aa = 0; } if (D.t % 5 === 0) cat();
       },
-      tl(ans) { // bài vừa lưu câu trả lời: xem câu nào mới
-        if (!ans || typeof ans !== 'object') return; const ktra = D.k.length; Object.keys(ans).slice(0, 150).forEach(n => { const v = String(ans[n] || '').trim(); if (v === String(cu[n] || '').trim()) return; const x = D.c[n]; if (!x) { if (v) D.c[n] = [D.t, D.t, 0, nghe.size ? Math.max(...nghe) : -1, nghe.size, ps]; } else if (!ktra) { if (D.t - x[1] > 8) x[2]++; x[1] = D.t; } }); cu = Object.assign({}, ans);
+      tl(ans, hien) { // bài vừa lưu câu trả lời: xem câu nào mới
+        if (!ans || typeof ans !== 'object') return; const ktra = D.k.length; Object.keys(ans).slice(0, 150).forEach(n => { const v = String(ans[n] || '').trim(); if (v === String(cu[n] || '').trim()) return; const x = D.c[n]; if (!x) { if (v) D.c[n] = [D.t, D.t, 0, nghe.size ? Math.max(...nghe) : -1, nghe.size, ps]; } else if (!ktra) { if (D.t - x[1] > 8) x[2]++; x[1] = D.t; } }); cu = Object.assign({}, ans); if (hien) { if (!ktra) D.m = hien.d; D.h = hien.d; D.p = hien.p; }
       },
       kt(k) { if (k && k.tong && D.k.length < 30) { D.k.push([D.t, k.dung, k.tong]); cat(); } },
       goi() { const o = Object.assign({}, D); o.s += so36(ss); o.a += so36(aa); o.im = lang >= 120 ? D.im.concat([[D.t - lang, lang]]) : D.im; o.c = Object.entries(D.c).map(([n, x]) => [n, ...x]); delete o.g; return o; },
@@ -381,10 +383,45 @@
     };
   }
 
+  /* ---- đề đảo, mỗi em một bản ----
+   * Chỉ chạy khi thầy chọn "Shuffled" lúc giao bài. Mỗi em một thứ tự riêng, mở lại vẫn y nguyên.
+   * Đảo chữ cái phương án A, B, C, D và bảng phương án của Matching; bài đọc còn đảo thứ tự câu trong từng nhóm (trắc nghiệm, True/False, Matching, câu rời có một chỗ trống).
+   * Giữ nguyên: thứ tự câu của bài nghe (theo audio), đoạn tóm tắt, ghi chú, bảng có chỗ trống, SAT, HSG.
+   * Chỉ màn hình của em dùng số câu và chữ cái mới. Bản lưu, chấm điểm, đáp án, trang thầy đều theo đề gốc: đổi ngay ở cửa vào, cửa ra. */
+  function daoDe(hat) {
+    const ve = {}, cho = {}; // ve[câu đang hiện] = [câu gốc, {chữ đang hiện: chữ gốc} hoặc 0]; cho[câu gốc] = [câu đang hiện, {chữ gốc: chữ đang hiện} hoặc 0]
+    const ngau = k => { let h = 2166136261; for (const c of hat + '|' + k) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+    const xep = (n, k) => { const f = ngau(k); for (let lan = 0; lan < 300; lan++) { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } if (a.every((x, i) => x !== i)) return a; } return [...Array(n).keys()].map(i => (i + 1) % n); };
+    const DUNG = /\b(above|below)\b|\b[A-H] (and|or) [A-H]\b|\b(all|none|both|neither) of (these|them|the)\b/i;
+    const ghi = (n, goc, m) => { ve[n] = [goc, m || 0]; cho[goc] = [n, m ? Object.fromEntries(Object.entries(m).map(([a, b]) => [b, a])) : 0]; };
+    const chu = (m, v) => { if (!m || typeof v !== 'string') return v; const t = v.trim(); if (m[t]) return m[t]; const k = Object.keys(m).find(y => y.toLowerCase() === t.toLowerCase()); return k ? m[k] : v; };
+    const doi = (b, a, giuGT) => { if (!a || typeof a !== 'object' || Array.isArray(a)) return a; const o = {}; for (const n in a) { const x = b[n]; o[x ? x[0] : n] = x && !giuGT ? chu(x[1], a[n]) : a[n]; } return o; };
+    const doiS = (b, d) => { if (!d || typeof d !== 'object') return d; const o = Object.assign({}, d); if (o.ans) o.ans = doi(b, o.ans); if (o.key) o.key = doi(b, o.key); if (o.first && o.first.ans) o.first = Object.assign({}, o.first, { ans: doi(b, o.first.ans) }); ['res', 'ev'].forEach(k => { if (o[k]) o[k] = doi(b, o[k], 1); }); return o; };
+    return {
+      co: () => Object.keys(ve).length > 0, goc: a => doi(ve, a), hien: a => doi(cho, a), hienK: a => doi(cho, a, 1), gocS: d => doiS(ve, d), hienS: d => doiS(cho, d), chi: a => { const o = {}; for (const n in a || {}) if (ve[n] && String(a[n] || '').trim()) o[n] = a[n]; return { d: o, p: ve }; },
+      dao(T) { // gọi từ trong bài, trước khi khung bài đọc window.TASK
+        if (!T || T.hsg || T.sat || /^sat/.test(T.skill || '')) return; const nghe = T.skill === 'listening';
+        [...(T.groups || []), ...(T.parts || []).flatMap(p => p.groups || [])].forEach((g, gi) => {
+          const it = g.items || [], M = {}; let bm = null;
+          it.forEach(q => { if (!Array.isArray(q.o) || q.o.length < 3 || q.o.length > 4 || q.o.some(x => DUNG.test(String(x)))) return; const p = xep(q.o.length, q.n), cu = q.o.slice(); q.o = p.map(i => cu[i]); M[q.n] = Object.fromEntries(p.map((i, j) => ['ABCD'[j], 'ABCD'[i]])); });
+          const b = g.box; if (Array.isArray(b) && b.length > 2 && b.every(x => Array.isArray(x) && x.length === 2 && /^([A-Z]|[ivx]+)$/.test(x[0])) && !b.some(x => DUNG.test(String(x[1])))) { const p = xep(b.length, 'b' + gi), c = b.map(x => x[0]); g.box = p.map((i, j) => [c[j], b[i][1]]); bm = Object.fromEntries(p.map((i, j) => [c[j], c[i]])); }
+          if (it.length) {
+            const ns = it.map(q => q.n), rieng = new Set(it.map(q => q.q)).size === it.length, dc = !nghe && rieng && it.length >= (it.every(q => q.o) ? 2 : 3), p = dc ? xep(it.length, 'c' + ns[0]) : ns.map((_, i) => i);
+            g.items = p.map((i, j) => Object.assign({}, it[i], { n: ns[j] })); p.forEach((i, j) => { const m = M[ns[i]] || (it[i].o ? null : bm); if (i !== j || m) ghi(ns[j], ns[i], m); });
+          } else if (g.html) {
+            const so = [...g.html.matchAll(/\{(\d+)\}/g)].map(m => +m[1]), P = g.html.match(/<p class="ln">[\s\S]*?<\/p>/g) || [], roi = !nghe && P.length > 2 && P.length === so.length && !/<h4|<table/.test(g.html) && P.every(x => /^<p class="ln">(?!\s*[-•–])/.test(x) && (x.match(/\{\d+\}/g) || []).length === 1);
+            if (roi) { const p = xep(P.length, 'c' + so[0]); let k = 0; g.html = g.html.replace(/<p class="ln">[\s\S]*?<\/p>/g, () => { const j = k++; return P[p[j]].replace(/\{\d+\}/, '{' + so[j] + '}'); }); p.forEach((i, j) => ghi(so[j], so[i], bm)); }
+            else if (bm) so.forEach(n => ghi(n, n, bm));
+          }
+        });
+      }
+    };
+  }
+
   /* ---- một phiên làm bài ---- */
   function Phien(o) { // o: {khung, che:'lam'|'thu'|'xem', hs:{ma,ten}, luu, giay, roi, luuDo(x), nop(x)->Promise, bao(chu,kieu)}
     const S = { luu: o.luu || '', d: { 'cmi.core.lesson_status': o.luu ? 'incomplete' : 'not attempted' }, tt: '', diemMoi: false, xongMoi: false, raw: null, max: 100, min: 0, tuongTac: {}, goi: null, am: [], bay: new Set(), scorm: false, cho: false, giay: o.giay || 0, roi: o.roi || 0, ban: false, het: false };
-    let hen = 0, loi = '0', nk = null, nl = null;
+    let hen = 0, loi = '0', nk = null, nl = null; const dd = o.dao && o.che === 'lam' && o.khoaRa ? daoDe(o.khoaRa) : null;
     // bản làm dở của khung bài web này là JSON: nhật ký rời bài đi kèm trong trường ra, bài không thấy trường này
     const laWeb = () => { try { const s = JSON.parse(S.luu); return s && typeof s === 'object' && !Array.isArray(s) ? s : null; } catch (e) { return null; } };
     if (o.che === 'lam' && o.khoaRa) {
@@ -405,6 +442,7 @@
     window.API = { LMSInitialize: api.mo, LMSGetValue: doc12, LMSSetValue: ghi, LMSCommit: cam, LMSFinish: api.dong, LMSGetLastError: () => loi, LMSGetErrorString: () => '', LMSGetDiagnostic: () => '' };
     window.API_1484_11 = { Initialize: api.mo, Terminate: api.dong, Commit: cam, SetValue: ghi, GetLastError: () => loi, GetErrorString: () => '', GetDiagnostic: () => '', GetValue: k => ({ 'cmi.learner_id': o.hs.ma, 'cmi.learner_name': o.hs.ten, 'cmi.mode': o.che === 'xem' ? 'review' : 'normal', 'cmi.entry': S.luu ? 'resume' : 'ab-initio', 'cmi.completion_status': S.d['cmi.completion_status'] || (o.luu ? 'incomplete' : 'not attempted'), 'cmi.success_status': S.d['cmi.success_status'] || 'unknown', 'cmi.score.raw': S.raw === null ? '' : String(S.raw) })[k] ?? doc12(k) };
     window.LQDBridge = {
+      daoDe: dd ? t => dd.dao(t) : null,
       khongCanh: !!o.khongCanh,
       xemLai: () => o.che === 'xem' || o.che === 'hoc', // xem lại bài giảng: không gửi gì về Sheet
       hung(d, p) {
@@ -418,11 +456,12 @@
     const tin = async e => { if (e.source !== o.khung.contentWindow || !e.data || !e.data.lqd) return; const r = { lqdXong: e.data.lqd }; try { r.kq = await window.LQDBridge.lms(e.data.v, e.data.d); } catch (x) { r.loi = x.message; } e.source && e.source.postMessage(r, '*'); }; addEventListener('message', tin);
     // các lệnh riêng của bài làm cho web này: https://lms.local/<lệnh>
     window.LQDBridge.lms = async (v, d) => {
-      if (v === 'hello') { S.web = true; let c = null; try { c = JSON.parse(S.luu); } catch (e) { } return { name: o.hs.ten, cls: o.hs.nhom || '', phut: o.phut || 0, beat: !!o.lop, saved: c, tra: !!o.tra, mode: { lam: 'do', thu: 'preview', hoc: 'preview', xem: 'review' }[o.che], sent: o.lan || 0 }; }
-      if (v === 'save') { S.luu = JSON.stringify(d); S.ban = true; if (nl) nl.tl(d.ans); if (o.lop && o.che === 'lam' && window.LQDFB && !S.hl) S.hl = setTimeout(() => { S.hl = 0; if (!S.het) luu(); }, 1500); if (o.doan && o.che === 'lam' && d.ans) o.doan(d.ans); return {}; }
+      if (v === 'hello') { S.web = true; let c = null; try { c = JSON.parse(S.luu); } catch (e) { } return { name: o.hs.ten, cls: o.hs.nhom || '', phut: o.phut || 0, beat: !!o.lop, saved: dd ? dd.hienS(c) : c, tra: !!o.tra, mode: { lam: 'do', thu: 'preview', hoc: 'preview', xem: 'review' }[o.che], sent: o.lan || 0 }; }
+      const hienRa = d && d.ans; if (dd && d && /^(save|check|exec)$/.test(v)) d = dd.gocS(d); // từ đây trở đi chỉ còn chữ cái gốc
+      if (v === 'save') { S.luu = JSON.stringify(d); S.ban = true; if (nl) nl.tl(d.ans, dd && dd.chi(hienRa)); if (o.lop && o.che === 'lam' && window.LQDFB && !S.hl) S.hl = setTimeout(() => { S.hl = 0; if (!S.het) luu(); }, 1500); if (o.doan && o.che === 'lam' && d.ans) o.doan(d.ans); return {}; }
       if (v === 'beat') { if (o.che !== 'lam') return {}; S.ban = false; return await o.luuDo({ luu: luuKem(), giay: S.giay, roi: S.roi, tienDo: S.tienDo }) || {}; }
       if (v === 'leave') { setTimeout(() => o.thoat && o.thoat(), 50); return {}; }
-      if (v === 'check') { if (nl) nl.tl(d.ans); const k = await o.cham(d.ans); if (nl) nl.kt(k); return { right: k.kq, where: k.cho, score: k.dung, total: k.tong, band: k.band, key: k.da, wait: k.cho_ }; }
+      if (v === 'check') { if (nl) nl.tl(d.ans, dd && dd.chi(hienRa)); const k = await o.cham(d.ans); if (nl) nl.kt(k); return { right: dd ? dd.hienK(k.kq) : k.kq, where: dd ? dd.hienK(k.cho) : k.cho, score: k.dung, total: k.tong, band: k.band, key: dd ? dd.hien(k.da) : k.da, wait: k.cho_ }; }
       if (v === 'tra') { if (!o.tra) throw Error('The dictionary is off for this task.'); return o.tra(d); }
       if (v === 'tu') return o.tu ? o.tu(d) : {};
       if (v === 'model') return { model: (await o.mau()).mau };

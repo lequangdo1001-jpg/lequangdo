@@ -167,3 +167,5 @@ dialog.rongh:has(.bem){width:min(58rem,96vw)}.gioc{max-width:8rem}.bem{margin-to
 .cam{display:inline-flex;align-items:center;min-height:40px}
 /* nhịp làm bài */
 .kn{margin-bottom:1.6rem}.bn{max-width:none}.cgn{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;margin:.5rem 0 .2rem;font-size:.98rem}.cgn span{display:inline-flex;align-items:center;gap:.45rem}.cgn i{width:12px;height:12px;border-radius:2px;flex:none}.cgn i.v{width:3px;height:16px}.kn table{margin-top:1rem}
+/* chọn đề gốc, đề đảo */
+.cholist[hidden]{display:none}.daohs{max-height:13rem;overflow:auto;margin-top:.4rem}
