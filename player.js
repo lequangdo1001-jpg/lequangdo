@@ -141,7 +141,46 @@
     function luu(i) { var e = xem.e[i], g = the(e), on = !luuTu[e.w], r = xem; hoi('tu', on ? { ds: [g], them: [g] } : { ds: [g], bo: [g] }).then(function (k) { if (k && k.co) { luuTu[e.w] = k.co[0]; nutLuu(i, r); } }).catch(function () { }); }
     var hen = 0; nut(); new MutationObserver(function () { if (!hen) hen = setTimeout(function () { hen = 0; nut(); }, 60); }).observe(document.body, { childList: true, subtree: true });
   }
-  const CHEN = LQHL.toString() + ';' + LQTRA.toString() + ';' + LQSOTU.toString() + ';(' + function () {
+  /* Câu "Choose TWO letters": bài nạp dưới dạng bảng tick thì hiện thành trắc nghiệm, một danh sách phương án, chọn đủ số câu. Bảng tick chỉ còn ở Matching.
+   * Bảng gốc vẫn nằm ẩn trong trang và giữ câu trả lời, nên lưu, chấm, đề đảo, full test, xem lại bài đều như cũ. */
+  function LQCHON() {
+    if (window.__lqchon) return; window.__lqchon = 1;
+    var SO = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'], NHAN = /^(?:(?:the |your )?(?:first|second|third|fourth|fifth)(?: (?:answer|choice|letter|option|mistake|reason|statement))?|(?:one|another) answer|(?:answer|choice) ?[1-5])[.:]?$/i;
+    var st = document.createElement('style'); st.textContent = '.lqc .sg.v{margin-left:0}.lqc .sg button:disabled{cursor:default;opacity:1}.lqc .dem{margin:.7rem 0 0;font-weight:600;color:var(--m,#56607C)}.lqc .dem.nhac{color:var(--r,#B3261E)}.lqc .kq{display:flex;flex-wrap:wrap;gap:.5rem 2rem;margin-top:.7rem;font-weight:600}.lqc .kq>span{display:inline-flex;align-items:center;gap:.5rem}.lqc .kq [data-m]{display:inline-flex;align-items:center;gap:.4rem}.lqc [hidden]{display:none!important}'; (document.head || document.documentElement).appendChild(st);
+    function nhan(tr) { var t = ''; [].forEach.call(tr.cells[0].childNodes, function (n) { if (!(n.nodeType === 1 && (n.tagName === 'B' || n.hasAttribute('data-m')))) t += n.textContent; }); return t.trim(); }
+    function hop(tb) { // có phải câu chọn nhiều đáp án không
+      var r = [].slice.call(tb.tBodies[0].rows), b = tb.parentElement.querySelector('.box'), g = tb.closest('.qg'); if (!b || !g || r.length < 2 || r.length > 5) return null;
+      var l = r.map(nhan), khac = l.every(function (x, i) { return l.indexOf(x) === i; }), de = g.querySelector('p'), t = de ? de.textContent : '';
+      return khac && (l.every(function (x) { return NHAN.test(x); }) || l.every(function (x) { return !x; })) || new RegExp('\\b' + SO[r.length] + '\\b').test(t) && /one (letter )?in each row|order does not matter|in any order/i.test(t) ? { r: r, b: b, de: de } : null;
+    }
+    function suaDe(p, n, c) { // bỏ câu dặn dành cho bảng tick
+      if (!p) return; var w = document.createTreeWalker(p, 4), x, cuoi = null; while ((x = w.nextNode())) { if (!x.data.trim()) continue; x.data = x.data.replace(/,? ?\bone (?:letter )?in each row\b/gi, function (m, i, s) { return /choose $/i.test(s.slice(0, i) + (m[0] === ' ' ? ' ' : '')) ? '\u0001' : ''; }).replace(/\s*Choose ?\u0001\.?/gi, '').replace(/\s*(?:The order does not matter|You can (?:answer|write them) in any order|In any order)\.?/gi, ''); cuoi = cuoi || x; }
+      if (cuoi && !new RegExp('choose ' + SO[n] + '\\b', 'i').test(p.textContent)) cuoi.data = cuoi.data.replace(/\s*$/, '') + ' Choose ' + SO[n] + ' letters, ' + c[0] + '–' + c[c.length - 1] + '.';
+    }
+    function lam(tb) {
+      var h = hop(tb); tb.__lqc = 1; if (!h) return; var n = h.r.length, hang = h.r.map(function (r) { return [].slice.call(r.querySelectorAll('[data-q]')); }), pa = [].map.call(h.b.children, function (d) { var b = d.querySelector('b'), k = b ? b.textContent.trim() : ''; return [k, d.innerHTML.replace(/^\s*<b>[^<]*<\/b>\s*/i, '')]; });
+      if (pa.some(function (x) { return !x[0]; }) || hang[0].length !== pa.length) return;
+      var e = document.createElement('div'), sg = document.createElement('div'), dem = document.createElement('p'), kq = document.createElement('div'); e.className = 'lqc'; sg.className = 'sg v'; sg.setAttribute('role', 'group'); sg.setAttribute('aria-label', 'Choose ' + SO[n].toLowerCase() + ' answers'); dem.className = 'dem'; dem.setAttribute('role', 'status'); kq.className = 'kq';
+      var nut = pa.map(function (x) { var b = document.createElement('button'); b.type = 'button'; b.dataset.p = x[0]; b.innerHTML = '<b>' + x[0] + '</b>&ensp;' + x[1]; sg.appendChild(b); return b; });
+      var dau = h.r.map(function (r) { var s = document.createElement('span'), b = document.createElement('b'), m = r.querySelector('[data-m]'); s.appendChild(b); if (m) s.appendChild(m); kq.appendChild(s); return { b: b, m: m, so: r.querySelector('b').textContent.trim() }; });
+      var chon = function () { return hang.map(function (r) { var b = r.filter(function (x) { return x.getAttribute('aria-pressed') === 'true'; })[0]; return b ? b.dataset.v : ''; }); };
+      var ve = function () {
+        var c = chon(), k = c.filter(Boolean).length, khoa = hang[0][0].disabled; nut.forEach(function (b) { b.setAttribute('aria-pressed', c.indexOf(b.dataset.p) >= 0); b.disabled = khoa; });
+        dem.className = 'dem'; dem.textContent = k + ' of ' + n + ' chosen'; dem.hidden = khoa; var co = false; dau.forEach(function (d, i) { d.b.textContent = d.so + (c[i] ? ': ' + c[i] : ''); if (d.m && d.m.childNodes.length) co = true; }); kq.hidden = !co;
+      };
+      var bam = function (i, v) { hang[i].filter(function (x) { return x.dataset.v === v; })[0].click(); };
+      sg.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button'); if (!b || b.disabled) return; var v = b.dataset.p, c = chon(), i = c.indexOf(v);
+        if (i >= 0) c.forEach(function (x, j) { if (x === v) bam(j, v); }); else if ((i = c.indexOf('')) >= 0) bam(i, v); else { dem.className = 'dem nhac'; dem.textContent = 'You have already chosen ' + SO[n].toLowerCase() + '. Click one of them to remove it first.'; return; }
+        ve();
+      });
+      suaDe(h.de, n, pa.map(function (x) { return x[0]; })); e.appendChild(sg); e.appendChild(dem); e.appendChild(kq); tb.parentElement.appendChild(e); h.b.style.display = tb.style.display = 'none'; ve();
+      var mo = new MutationObserver(ve); mo.observe(tb, { attributes: true, subtree: true, attributeFilter: ['disabled', 'aria-pressed'] }); dau.forEach(function (d) { if (d.m) mo.observe(d.m, { childList: true }); });
+    }
+    function quet() { [].forEach.call(document.querySelectorAll('.qg table.mx'), function (t) { if (!t.__lqc) try { lam(t); } catch (e) { console.error(e); } }); }
+    new MutationObserver(quet).observe(document.documentElement, { childList: true, subtree: true }); quet();
+  }
+  const CHEN = LQCHON.toString() + ';try{LQCHON()}catch(e){console.error(e)};' + LQHL.toString() + ';' + LQTRA.toString() + ';' + LQSOTU.toString() + ';(' + function () {
     var B = null, w = window; try { for (var i = 0; i < 10 && !B; i++) { B = w.LQDBridge; if (w === w.parent) break; w = w.parent; } } catch (e) { }
     var rieng = /^https:\/\/lms\.local\/(\w+)/, hop = null, dem = 0;
     var hoi = B ? function (v, d) { return B.lms(v, d); } : function (v, d) { // khung xem trước cô lập: nói qua tin nhắn
@@ -190,7 +229,7 @@
   }.toString() + ')();';
   // sửa kiểu dáng cho mọi bài đã nạp, không cần nạp lại
   const VA = '.sg button[aria-pressed=true],.sg.v button[aria-pressed=true]{background:var(--k)!important;color:#fff!important;border-color:var(--k)!important}#lqxu{position:relative;display:inline-flex;align-items:center;gap:.3em;font-weight:800;font-variant-numeric:tabular-nums}#lqxu svg{width:1.7em;height:1.7em;display:block}#lqxu u{position:absolute;left:50%;top:100%;text-decoration:none;color:#8A5A00;background:#FEF3D9;border-radius:99px;padding:.05em .6em;opacity:0;pointer-events:none}#lqxu.co u{animation:lqxu 1.6s ease-out}@keyframes lqxu{0%{opacity:0;transform:translate(-50%,-.6em)}20%,70%{opacity:1;transform:translate(-50%,.2em)}100%{opacity:0;transform:translate(-50%,.7em)}}@media (prefers-reduced-motion:reduce){#lqxu.co u{animation:none}}.lqgo{margin-left:auto;font-size:.85em;color:var(--m,#56607C)}';
-  const BANVA = 'v7'; // tăng số này khi đổi mã chèn, để máy học sinh bỏ bản đã nhớ
+  const BANVA = 'v8'; // tăng số này khi đổi mã chèn, để máy học sinh bỏ bản đã nhớ
   const chen = t => { const s = '<style>' + VA + '</style><script>' + CHEN + '<\/script>', m = /<head(\s[^>]*)?>/i.exec(t); if (m) return t.slice(0, m.index + m[0].length) + s + t.slice(m.index + m[0].length); const d = /<!doctype[^>]*>/i.exec(t); return d ? t.slice(0, d.index + d[0].length) + s + t.slice(d.index + d[0].length) : s + t; };
 
   /* ---- nén, giải nén ---- */
