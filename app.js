@@ -172,6 +172,44 @@
 
   /* ---------- học sinh ---------- */
   let toi = null, phien = null;
+  /* tự kiểm tra bản mới, chỉ ở máy học sinh. GitHub đóng cùng một mốc giờ (Last-Modified) cho mọi file mỗi lần thầy tải lên, nên không phải sửa số phiên bản bằng tay.
+   * Kiểm tra khi em về trang chủ, quay lại tab đang ở trang chủ, hoặc bấm mở bài. Không bao giờ tải lại khi bài đang mở, hộp thoại đang mở hoặc còn thứ chưa lưu, chưa gửi xong. */
+  const BM = (() => {
+    const bat = !THU && !KHUNG, tep = [...$$('script[src]').map(x => x.src), ...$$('link[rel=stylesheet]').map(x => x.href)].filter(u => u.startsWith(location.origin + '/')), han = (p, ms, k) => Promise.race([p, new Promise(r => setTimeout(r, ms, k))]);
+    const moc = r => r.ok && Date.parse(r.headers.get('last-modified')) || 0, LECH = 30000; // các máy của GitHub ghi lệch nhau một hai giây
+    const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem('lqd-bm:' + k) || ''; v === '' ? sessionStorage.removeItem('lqd-bm:' + k) : sessionStorage.setItem('lqd-bm:' + k, v); return true; } catch (e) { return v === undefined ? '' : false; } };
+    // bản đang chạy: mốc cũ nhất trong các file trang này vừa nạp, đọc lại từ bộ nhớ trình duyệt
+    const dang = bat ? Promise.all(tep.map(u => fetch(u, { cache: 'force-cache' }).then(moc).catch(() => 0))).then(a => Math.min(...a.filter(Boolean), Infinity)) : Promise.resolve(Infinity);
+    let luc = 0, cu = 0, dangTai = null, ban = false, moSau = null;
+    const hoi = async () => { // trả về mốc của bản mới, hoặc 0
+      if (!bat) return 0; if (Date.now() - luc < 20000) return cu; const [a, b] = await Promise.all([dang, fetch(tep.find(u => /\/app\.js/.test(u)) || tep[0], { method: 'HEAD', cache: 'no-store' }).then(moc)]);
+      luc = Date.now(); return cu = b > a + LECH && !vuaThu(b) ? b : 0;
+    };
+    const vuaThu = b => { const [m, l] = ss('thu').split('|'); return +m === b && Date.now() - l < 600000; }; // vừa tải lại vì bản này thì 10 phút nữa mới thử lại, khỏi lặp
+    const ranh = async () => { // mọi thứ của em đã lưu, đã gửi xong chưa
+      if (phien || $('dialog[open]')) return false; if (!await han(Promise.allSettled(Object.values(dangLuu)).then(() => true), 6000, false)) return false; if (Object.values(MO).some(m => m.hong)) return false;
+      const ket = (await P.Thu.tat()).some(t => toi && t.ma === toi.ma); return !ket && !phien && !$('dialog[open]');
+    };
+    const taiLai = (b, mo) => { if (mo) moSau = mo; return dangTai = dangTai || (async () => {
+      if (!await ranh()) return false; const ok = await han(Promise.all(tep.map(u => fetch(u, { cache: 'reload' }).then(async r => { await r.arrayBuffer(); return r.ok; }))).then(a => a.every(Boolean)), 12000, false); // lấy bản mới vào bộ nhớ trước, rồi mới tải lại
+      if (!ok || !await ranh() || (!moSau && !nhaHS()) || !ss('thu', b + '|' + Date.now())) return false; ss('mo', moSau ? JSON.stringify({ ...moSau, ma: toi && toi.ma, luc: Date.now() }) : ''); location.reload(); return true;
+    })().catch(() => false).then(x => { if (!x) dangTai = moSau = null; return x; }); };
+    const nhaHS = () => nho.doc('vai') === 'hs' && nho.doc('the') && /^(#\/?)?$/.test(cho());
+    const nha = async () => { try { if (!bat || !nhaHS() || phien) return; const b = await hoi(); if (b && nhaHS()) await taiLai(b); } catch (e) { } };
+    if (bat) { document.addEventListener('visibilitychange', () => { if (!document.hidden) nha(); }); addEventListener('pageshow', e => { if (e.persisted) nha(); }); }
+    return {
+      nha,
+      // trước khi mở bài: có bản mới thì tải lại rồi tự mở đúng bài đó; mạng chậm, lỗi thì mở luôn như thường
+      async truocMo(mo, lam) {
+        if (!bat || nho.doc('vai') !== 'hs') return lam(); if (ban || phien) return; ban = true;
+        try { const b = await han(hoi().catch(() => 0), 1500, 0); if (b) { bao('Updating the website. Your task will open in a moment.'); if (await taiLai(b, mo)) return; } } catch (e) { } finally { ban = false; } if (!phien) return lam();
+      },
+      moLai() { // sau khi tải lại: mở tiếp bài em vừa bấm
+        const t = ss('mo'); if (!t) return; ss('mo', ''); let m; try { m = JSON.parse(t); } catch (e) { return; } if (phien || !toi || m.ma !== toi.ma || Date.now() - m.luc > 60000) return;
+        if (m.k === 'mo') lamBai(m.id, undefined, m.ten); else { const b = $$(`[data-${m.k}]`).find(x => x.dataset[m.k] === m.id); if (b) b.click(); }
+      }
+    };
+  })();
   // tiến độ khoá học: bộ SAT gửi {done, topics:{tên:[đã làm, tổng, đúng]}, min}
   const tienDo = t => { if (!t) return null; try { t = typeof t === 'string' ? JSON.parse(t) : t; const v = Object.values(t.topics || {}), tong = v.reduce((a, x) => a + (+x[1] || 0), 0), xong = +t.done || 0; return { tong: tong || 1, xong, dung: +t.first || 0, phut: +t.min || 0, topics: t.topics || {}, chu: `${xong} of ${tong} questions done` + (xong ? `, ${Math.round((+t.first || 0) / xong * 100)}% right first try` : '') }; } catch (e) { return null; } };
   let satLoai = '';
@@ -184,9 +222,9 @@
   let HScu = null, moiVe = 0, dangTrang = null; const quenHS = () => { HScu = null; dangTrang = null; nho.ghi('hsr', ''); }, giuHS = r => { HScu = r; try { nho.ghi('hsr', JSON.stringify(r)); } catch (e) { } };
   const trangHS = thu(async () => {
     if (!HScu) try { HScu = JSON.parse(nho.doc('hsr')) || null; } catch (e) { }
-    if (HScu) veHS(HScu); else app.innerHTML = '<p class="than mo">Opening your homework…</p>';
+    if (HScu) veHS(HScu); else app.innerHTML = '<p class="than mo">Opening your homework…</p>'; BM.nha();
     const the = nho.doc('the'), cu = JSON.stringify(HScu); let r; try { if (moiVe) { moiVe = 0; r = HScu; } else r = await (dangTrang = dangTrang || goi('trangHS').finally(() => { dangTrang = null; })); } catch (e) { if (HScu && e.mang) { bao('You’re offline. This is your homework from last time.', 1); return; } throw e; }
-    if (the !== nho.doc('the')) return; giuHS(r); toi = r.toi; ST.dongBo(); if (phien || !/^(#\/?)?$/.test(cho())) return; if (JSON.stringify(r) !== cu && !$('dialog')) { const y = scrollY; veHS(r); scrollTo(0, y); } taiSan(r);
+    if (the !== nho.doc('the')) return; giuHS(r); toi = r.toi; ST.dongBo(); if (phien || !/^(#\/?)?$/.test(cho())) return; if (JSON.stringify(r) !== cu && !$('dialog')) { const y = scrollY; veHS(r); scrollTo(0, y); } BM.moLai(); taiSan(r);
     P.Thu.guiHet(goi, toi.ma, m => bao(m, 1)).then(x => { if (x.ok) { bao('The work you saved while offline has been sent.'); trangHS(); } else if (x.ket) bao('Some work hasn’t been sent yet because of the connection. Don’t clear your browser data. It will be sent automatically.', 1); });
   });
   const doiMatKhau = () => hop(`<h2>Change password</h2><div class="o"><label>Current password<input name="cu" type="password" autocomplete="current-password" maxlength="20" required></label><label>New password<input name="moi" type="password" autocomplete="new-password" minlength="4" maxlength="20" required></label><label>New password again<input name="lai" type="password" autocomplete="new-password" maxlength="20" required></label><p class="mo">Use 4 to 20 letters and numbers, with no spaces. Thầy Độ can see this password so he can help if you forget it. Don’t use one from your email or Facebook.</p></div>${chan('Change password')}`, async f => {
@@ -204,7 +242,7 @@
     const ong = b => { if (!b.han) return '<div class="ngay"><span>No deadline</span></div>'; const d = new Date(b.han), con = d - bay; return `<div class="ngay ${b.lan ? '' : con < 0 ? 'qua' : con < 1728e5 ? 'gap' : ''}"><b>${d.getDate()}</b><span>${THUTU[d.getDay()].slice(0, 3)}, ${THANG[d.getMonth()]}</span></div>`; };
     const dong = b => `<div class="bt">${b.lop && !b.lan ? '<div class="ngay"><b>PIN</b><span>In class</span></div>' : ong(b)}${ic(b.kyNang)}<div><h3>${esc(b.ten)}</h3><p class="phu">${[KN[b.kyNang], b.lop ? 'Class test' : b.chuDe, b.soCau && b.test && b.soCau + ' questions', b.test && b.phut && b.phut + ' minutes', b.tuan && 'Week ' + b.tuan, b.han && (!b.lan && new Date(b.han) < bay ? 'Was due ' : 'Due ') + luc(b.han)].filter(Boolean).map(esc).join(' · ')}</p>${b.ghiChu ? `<p class="dan">${esc(b.ghiChu)}</p>` : ''}</div><div class="phai">${b.lan ? `<div><div class="diem"${b.thu ? ' style="color:var(--cam)"' : ''}>${b.thu ? 'Collected' : !b.cao ? 'Sent' : b.test && b.diem ? esc(b.diem) : b.phanTram !== '' ? b.phanTram + '%' : esc(b.diem) || 'Submitted'}</div><p class="phu">${b.thu ? 'counts as not done' : b.lan > 1 ? 'submitted ' + b.lan + ' times' : 'submitted ' + luc(b.nopLuc)}</p></div>` : ''}${b.thu ? '' : b.het ? '<span class="mo">Test ended</span>' : b.dong && !(b.test && b.lan) ? '<span class="mo">Closed</span>' : b.lop && !b.vaoRoi && !b.lan ? `<button class="nut" data-pin="${b.giao}">Enter PIN</button>` : `<button class="nut ${b.lan ? 'nhe' : ''}" data-mo="${b.giao}">${b.test && b.lan ? b.cao ? 'Review' : 'Scratch your result' : b.lan ? 'Try again' : b.dang ? 'Continue' : 'Start'}</button>`}</div>${b.nhanXet || b.viet ? `<div class="nx${b.nhanXet ? '' : ' tr'}">${b.nhanXet ? `<b>Thầy Độ’s comment</b>${esc(b.nhanXet)}` : ''}${b.viet ? `<a class="nut nhe" href="#/bai/${esc(b.viet)}">${b.soLoi ? 'See my essay with ' + sl(b.soLoi, 'correction') : 'Read my essay'}</a>` : ''}</div>` : ''}</div>`;
     app.innerHTML = banThu() + `<header class="dau"><a class="hieu" href="#/">${LOGO}Thầy Độ’s Homework</a>${navHS('', cacMon, mon)}<button class="lk day" id="ra">Log out</button></header><main class="than"><div class="chao">${mat(toi, toi.anh)}<div><h1>${!thuong.length && khoa.length ? `${esc(tat(toi.ten))}, keep going` : chua.length ? `${esc(tat(toi.ten))}, you have ${sl(chua.length, 'task')} to do` : `${esc(tat(toi.ten))}, you’re all caught up`}</h1><p class="mo">${esc(toi.ten)}${toi.nhom ? ' · ' + esc(toi.nhom) : ''} · <button class="lk" id="dmk">Change password</button></p></div>${r.xu ? `<a class="oxu" href="#/xep">${XU}<span><b>${NT.vi() ?? r.xu.tong}</b> ${+(NT.vi() ?? r.xu.tong) === 1 ? 'coin' : 'coins'}<small>${r.xu.so < 2 ? 'See how to earn more' : r.xu.hang ? thuHang(r.xu.hang) + ' this week. Leaderboard' : 'Leaderboard'}</small></span></a>` : ''}</div>${NT.canh()}${dongMoi(r.khoaHoc)}${cacLoai.length > 2 ? `<div class="tab" role="group" aria-label="${mon === 'School' ? 'School subject' : mon + ' section'}" style="margin:-1rem 0 2rem;flex-wrap:wrap">${cacLoai.map(([k, t]) => { const n = baiMon.filter(b => !b.lan && b.loai !== 'course' && (!k || b.kyNang === k)).length; return `<button data-loai="${k}" aria-pressed="${k === satLoai}">${t} <b>${n}</b></button>`; }).join('')}</div>` : ''}<div class="ds">${khoa.length ? '<h2 style="margin-top:0">Courses</h2>' + khoa.map(dongKhoa).join('') : ''}${!thuong.length && khoa.length ? '' : chua.length ? `<h2${khoa.length ? '' : ' style="margin-top:0"'}>To do</h2>` + chua.map(dong).join('') : `<div class="trong">${hinhXong()}<p>New homework from Thầy Độ will appear here.</p></div>`}${roi.length ? '<h2>Submitted</h2>' + roi.map(dong).join('') : ''}</div></main>`;
-    $('#ra').onclick = ra; $('#dmk').onclick = doiMatKhau; ganBuoi(r.khoaHoc); $$('[data-loai]').forEach(b => b.onclick = () => { satLoai = b.dataset.loai; veHS(HScu); }); $$('[data-mon]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); nho.ghi('mon', a.dataset.mon); veHS(HScu); }); $$('[data-mo]').forEach(b => b.onclick = () => lamBai(b.dataset.mo)); $$('[data-pin]').forEach(b => b.onclick = () => { const g = b.dataset.pin, ten = $('h3', b.closest('.bt')).textContent; hop(`<h2>${esc(ten)}</h2><label>PIN from Thầy Độ<input name="pin" inputmode="numeric" autocomplete="off" maxlength="4" required style="font-size:2.4rem;font-weight:700;letter-spacing:.2em;width:8ch"></label>${chan('Open the test')}`, async f => { const r = await goi('moBai', { giao: g, pin: f.pin.value }); setTimeout(() => lamBai(g, r, ten), 60); }); });
+    $('#ra').onclick = ra; $('#dmk').onclick = doiMatKhau; ganBuoi(r.khoaHoc); $$('[data-loai]').forEach(b => b.onclick = () => { satLoai = b.dataset.loai; veHS(HScu); }); $$('[data-mon]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); nho.ghi('mon', a.dataset.mon); veHS(HScu); }); $$('[data-mo]').forEach(b => b.onclick = () => moBaiHS(b.dataset.mo)); $$('[data-pin]').forEach(b => b.onclick = () => BM.truocMo({ k: 'pin', id: b.dataset.pin }, () => { const g = b.dataset.pin, ten = $('h3', b.closest('.bt')).textContent; hop(`<h2>${esc(ten)}</h2><label>PIN from Thầy Độ<input name="pin" inputmode="numeric" autocomplete="off" maxlength="4" required style="font-size:2.4rem;font-weight:700;letter-spacing:.2em;width:8ch"></label>${chan('Open the test')}`, async f => { const r = await goi('moBai', { giao: g, pin: f.pin.value }); setTimeout(() => lamBai(g, r, ten), 60); }); }));
     NT.ganCanh();
   }
 
@@ -219,7 +257,7 @@
     hinhSo: () => window.DUO.frame('#D9EDFF', ground(120, 160, 74) + R(62, 38, 112, 118, 12, '#3DA5F4') + M('M150 38H162Q174 38 174 50V144Q174 156 162 156H146Q164 92 150 38Z', '#2388DA') + R(76, 52, 78, 90, 6, '#fff') + M('M124 38H148V88L136 78L124 88Z', '#FF8B3D') + M('M140 38H148V88L141 82Q145 58 140 38Z', '#E86F22') + L('M88 74H112M88 94H140M88 112H132', '#D3DCE8', 7) + spark(44, 60, 11, '#FFC93C') + spark(198, 84, 12, '#FF7896')),
     icThe: `<svg viewBox="0 0 48 48" aria-hidden="true">${R(4, 10, 26, 32, 5, '#F0AE17')}${R(16, 5, 28, 34, 5, '#FFC93C')}${L('M23 16H37M23 25H32', '#2B3A67', 4)}</svg>`, icGhep: `<svg viewBox="0 0 48 48" aria-hidden="true">${R(4, 5, 18, 17, 4, '#3DA5F4')}${R(26, 5, 18, 17, 4, '#D3DCE8')}${R(4, 26, 18, 17, 4, '#D3DCE8')}${R(26, 26, 18, 17, 4, '#5BC24C')}${L('M17 17L31 31', '#2B3A67', 4)}</svg>` });
   // thú cưng và nông trại (nongtrai.js). Thiếu file thì web chạy như cũ
-  const NT = window.LQDNongTrai ? window.LQDNongTrai({ $, $$, esc, goi, bao, sl, nho, app, XU, hoi, cho: () => cho(), di: h => di(h), lamBai: g => lamBai(g), phien: () => phien, vo: (t, h) => vo(t, h), K: () => K,
+  const NT = window.LQDNongTrai ? window.LQDNongTrai({ $, $$, esc, goi, bao, sl, nho, app, XU, hoi, cho: () => cho(), di: h => di(h), lamBai: g => moBaiHS(g), phien: () => phien, vo: (t, h) => vo(t, h), K: () => K,
     toi: () => nho.doc('vai') === 'thay' ? null : HScu && HScu.toi, bai: () => (HScu || {}).bai || [], soHen: () => ST.soHen(), daOn: () => { const s = ST._.S(), d = new Date(), k = d.getFullYear() + '-' + hai(d.getMonth() + 1) + '-' + hai(d.getDate()); return ((s.ngay || {})[k] || {}).n || 0; }, tu: () => ST._.S().tu.filter(t => t.vi).map(t => [t.w, t.vi]),
     dau: t => `${banThu()}<header class="dau"><a class="hieu" href="#/">${LOGO}Thầy Độ’s Homework</a>${navHS(t, cacMonHS())}<button class="lk day" id="ra">Log out</button></header>`, ganDau: () => { $('#ra').onclick = ra; $$('[data-mon]').forEach(a => a.onclick = () => nho.ghi('mon', a.dataset.mon)); dongHo(); } }) : { co: () => false, vi: () => null, canh: () => '', ganCanh() { }, nav: () => '', hinhXep: () => '', nopXong() { }, onXong() { } };
   const trangFarm = thu(async () => { if (!HScu) try { HScu = JSON.parse(nho.doc('hsr')) || null; } catch (e) { } if (!HScu) { const r = await goi('trangHS'); giuHS(r); } toi = HScu.toi; if (cho().startsWith('#/farm')) await NT.trang(); });
@@ -262,7 +300,7 @@
   const nutTL = t => t.kieu === 'bai' ? `<button class="tl" data-tl="${t.id}">${icTL(t)}<span>${esc(t.ten)}<small>${chuTL(t)}</small></span></button>` : t.kieu === 'link' && !nhung(t.link) ? `<a class="tl" href="${esc(t.link)}" target="_blank" rel="noopener">${icTL(t)}${esc(t.ten)}</a>` : `<button class="tl" data-tl="${t.id}">${icTL(t)}${esc(t.ten)}</button>`;
   const moTL = (t, thay) => t.kieu === 'bai' ? (giaoTL(t) ? lamBai(giaoTL(t).giao, undefined, t.ten) : moLuyen(t)) : t.kieu === 'link' ? moLink(t.ten, t.link) : t.kieu === 'pdf' ? moPdf(t, thay) : khungBai(t.ten, 'hoc', async () => ({ bai: t, lay: i => goi(thay ? 'phanTLThay' : 'phanTL', { tl: t.id, i }), phien: { hs: thay ? { ma: 'xemthu', ten: 'Thầy Độ (preview)' } : toi } }));
   const nutBuoi = b => b.tl.length ? b.tl.map(nutTL).join('') : '<span class="mo">No materials yet</span>';
-  const ganBuoi = k => $$('[data-tl]').forEach(x => x.onclick = () => moTL(k.buoi.flatMap(b => b.tl).find(t => t.id === x.dataset.tl)));
+  const ganBuoi = k => $$('[data-tl]').forEach(x => x.onclick = () => { const t = k.buoi.flatMap(b => b.tl).find(t => t.id === x.dataset.tl); return t.kieu === 'link' || t.kieu === 'pdf' ? moTL(t) : BM.truocMo({ k: 'tl', id: t.id }, () => moTL(t)); });
   const buoiMoi = k => k && [...k.buoi].sort((a, b) => a.luc === b.luc ? b.so - a.so : a.luc < b.luc ? 1 : -1)[0];
   const dongMoi = k => { const b = buoiMoi(k); return b ? `<section class="bmoi"><div><p>Latest lesson to review</p><h2>${b.so}. ${esc(b.ten)}</h2><a href="#/hoc">See all open lessons</a></div><div class="hang">${nutBuoi(b)}</div></section>` : ''; };
   const trangHoc = thu(async () => {
@@ -274,7 +312,7 @@
     };
     if (HScu) ve1(); else app.innerHTML = '<p class="than mo">Opening your lessons…</p>';
     const the = nho.doc('the'), cu = JSON.stringify((HScu || {}).khoaHoc); let r; try { r = await goi('trangHS'); } catch (e) { if (HScu && e.mang) return; throw e; }
-    if (the !== nho.doc('the')) return; const lanDau = !HScu; giuHS(r); if (phien || cho() !== '#/hoc') return; if (lanDau || JSON.stringify(r.khoaHoc) !== cu) { const y = scrollY; ve1(); scrollTo(0, y); }
+    if (the !== nho.doc('the')) return; const lanDau = !HScu; giuHS(r); if (phien || cho() !== '#/hoc') return; if (lanDau || JSON.stringify(r.khoaHoc) !== cu) { const y = scrollY; ve1(); scrollTo(0, y); } BM.moLai();
   });
   const trangXep = thu(async () => {
     app.innerHTML = dauHS() + '<main class="than"><p class="mo">Opening the leaderboard…</p></main>'; $('#ra').onclick = ra; const r = await goi('bangXep'); let anh = {}; const ve1 = () => {
@@ -322,6 +360,7 @@
       try { if (!MO[b.giao]) { const k = await goi('moBai', { giao: b.giao }); if (luot !== luotTai) return; if (!MO[b.giao]) MO[b.giao] = k; } await P.chuanBi(MO[b.giao].bai, async i => { while (phien && phien.ma !== b.giao) await ngu(600); return goi('phanGoi', { giao: b.giao, i }); }, () => { }); } catch (e) { if (e.mang || e.login) return; }
     }
   }
+  const moBaiHS = (id, ten) => BM.truocMo({ k: 'mo', id, ten }, () => lamBai(id, undefined, ten));
   function lamBai(id, daMo, tenBai) {
     let ten = tenBai || 'Task'; const nut = $(`[data-mo="${id}"]`); if (nut) ten = $('h3', nut.closest('.bt')).textContent; const em = toi, muc = ((HScu || {}).bai || []).find(x => x.giao === id) || {}, laTest = !!(muc.test || muc.lop || daMo && daMo.lop);
     let duoc = Promise.resolve(true); // false: máy khác đã làm tiếp bài này, đừng ghi đè
